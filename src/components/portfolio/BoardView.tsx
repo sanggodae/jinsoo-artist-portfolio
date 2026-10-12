@@ -14,6 +14,10 @@ import {
   PenLine,
   Image as ImageIcon,
   Video,
+  Play,
+  Youtube,
+  Film,
+  Plus,
   CheckCircle2,
   XCircle,
   Clock,
@@ -31,6 +35,12 @@ import {
   Calendar,
   Lock,
 } from 'lucide-react';
+import { VideoPlayerPreview } from '../common/VideoPlayerPreview';
+import {
+  extractYouTubeId,
+  isYouTubeUrl,
+  getYouTubeThumbnailUrl,
+} from '../../utils/videoUtils';
 
 interface BoardViewProps {
   isAdmin?: boolean;
@@ -66,6 +76,8 @@ export const BoardView: React.FC<BoardViewProps> = ({
   const [formCoverImage, setFormCoverImage] = useState<string>('');
   const [formImageUrls, setFormImageUrls] = useState<string[]>([]);
   const [formVideoUrls, setFormVideoUrls] = useState<string[]>([]);
+  const [youtubeInputUrl, setYoutubeInputUrl] = useState<string>('');
+  const [youtubeInputError, setYoutubeInputError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [uploadProgressText, setUploadProgressText] = useState<string>('');
 
@@ -126,6 +138,8 @@ export const BoardView: React.FC<BoardViewProps> = ({
     setFormCoverImage('');
     setFormImageUrls([]);
     setFormVideoUrls([]);
+    setYoutubeInputUrl('');
+    setYoutubeInputError(null);
     setIsEditorOpen(true);
   };
 
@@ -139,7 +153,30 @@ export const BoardView: React.FC<BoardViewProps> = ({
     setFormCoverImage(post.coverImage || '');
     setFormImageUrls(post.imageUrls || []);
     setFormVideoUrls(post.videoUrls || []);
+    setYoutubeInputUrl('');
+    setYoutubeInputError(null);
     setIsEditorOpen(true);
+  };
+
+  // Handle adding YouTube video URL
+  const handleAddYouTubeUrl = () => {
+    const trimmed = (youtubeInputUrl || '').trim();
+    if (!trimmed) {
+      setYoutubeInputError('유튜브 영상 주소를 입력해 주세요.');
+      return;
+    }
+    const ytId = extractYouTubeId(trimmed);
+    if (!ytId) {
+      setYoutubeInputError('유효한 유튜브 주소(youtube.com 또는 youtu.be)를 입력해 주세요.');
+      return;
+    }
+    if (formVideoUrls.includes(trimmed)) {
+      setYoutubeInputError('이미 추가된 동영상 주소입니다.');
+      return;
+    }
+    setYoutubeInputError(null);
+    setFormVideoUrls((prev) => [...prev, trimmed]);
+    setYoutubeInputUrl('');
   };
 
   // Handle Photo Upload
@@ -500,19 +537,25 @@ export const BoardView: React.FC<BoardViewProps> = ({
 
           {/* Videos Section (if any) */}
           {selectedPost.videoUrls && selectedPost.videoUrls.length > 0 && (
-            <div className="mb-10 space-y-6">
-              {selectedPost.videoUrls.map((videoUrl, vIdx) => (
-                <div key={vIdx} className="overflow-hidden rounded-xs border border-neutral-200 bg-black shadow-sm">
-                  <video
-                    src={videoUrl}
-                    controls
-                    playsInline
-                    className="w-full max-h-[500px] object-contain mx-auto"
+            <div id="board-detail-videos" className="mb-10 space-y-6">
+              <h2 className="text-xs uppercase tracking-[0.2em] font-semibold text-neutral-500 mb-3 flex items-center gap-1.5">
+                <Video className="w-4 h-4 text-neutral-400" />
+                <span>ATTACHED VIDEOS ({selectedPost.videoUrls.length})</span>
+              </h2>
+              <div className="space-y-6">
+                {selectedPost.videoUrls.map((videoUrl, vIdx) => (
+                  <div
+                    key={vIdx}
+                    className="overflow-hidden rounded-xs border border-neutral-200 bg-black shadow-sm aspect-video max-h-[520px] w-full mx-auto"
                   >
-                    브라우저가 동영상 재생을 지원하지 않습니다.
-                  </video>
-                </div>
-              ))}
+                    <VideoPlayerPreview
+                      url={videoUrl}
+                      title={`${selectedPost.title} - 동영상 ${vIdx + 1}`}
+                      mode="detail"
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
@@ -668,6 +711,10 @@ export const BoardView: React.FC<BoardViewProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
               {displayedPosts.map((post) => {
                 const cover = post.coverImage || (post.imageUrls && post.imageUrls[0]) || null;
+                const primaryVideo = post.videoUrls && post.videoUrls.length > 0 ? post.videoUrls[0] : null;
+                const hasVideo = !!primaryVideo;
+                const hasPhoto = !!cover;
+
                 return (
                   <article
                     key={post.id}
@@ -675,11 +722,18 @@ export const BoardView: React.FC<BoardViewProps> = ({
                     onClick={() => setSelectedPost(post)}
                     className="group cursor-pointer flex flex-col bg-white border border-neutral-200/90 rounded-xs overflow-hidden hover:border-neutral-900/40 hover:shadow-md transition-all duration-200"
                   >
-                    {/* Cover Image or Editorial Fallback */}
-                    <div className="relative aspect-16/10 bg-neutral-100 overflow-hidden">
-                      {cover ? (
+                    {/* Media Area (Video Preview, Photo, or Editorial Fallback) */}
+                    <div className="relative aspect-16/10 bg-neutral-900 overflow-hidden">
+                      {hasVideo ? (
+                        <VideoPlayerPreview
+                          url={primaryVideo}
+                          title={post.title}
+                          posterImage={cover || undefined}
+                          mode="card"
+                        />
+                      ) : hasPhoto ? (
                         <img
-                          src={cover}
+                          src={cover!}
                           alt={post.title}
                           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-103"
                           loading="lazy"
@@ -693,7 +747,7 @@ export const BoardView: React.FC<BoardViewProps> = ({
 
                       {/* Admin Status Pill */}
                       {isAdmin && (
-                        <div className="absolute top-2.5 left-2.5">
+                        <div className="absolute top-2.5 left-2.5 pointer-events-none z-10">
                           {post.status === 'published' && (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase bg-emerald-600/90 backdrop-blur-xs text-white rounded-xs">
                               공개
@@ -713,7 +767,7 @@ export const BoardView: React.FC<BoardViewProps> = ({
                       )}
 
                       {/* Media Badges */}
-                      <div className="absolute bottom-2.5 right-2.5 flex items-center gap-1.5">
+                      <div className="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 pointer-events-none z-10">
                         {post.imageUrls && post.imageUrls.length > 0 && (
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-mono bg-black/60 text-white rounded-xs backdrop-blur-xs">
                             <ImageIcon className="w-3 h-3" />
@@ -952,20 +1006,20 @@ export const BoardView: React.FC<BoardViewProps> = ({
               </div>
 
               {/* Video Attachment */}
-              <div className="pt-2 border-t border-neutral-100">
+              <div className="pt-3 border-t border-neutral-100">
                 <div className="flex items-center justify-between mb-2">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-neutral-600 flex items-center gap-1.5">
-                    <Video className="w-4 h-4 text-neutral-500" />
-                    <span>동영상 첨부</span>
+                  <label className="text-xs font-semibold uppercase tracking-wider text-neutral-700 flex items-center gap-1.5">
+                    <Video className="w-4 h-4 text-neutral-600" />
+                    <span>동영상 첨부 (유튜브 또는 컴퓨터 파일)</span>
                   </label>
                   <button
                     type="button"
                     onClick={() => videoInputRef.current?.click()}
                     disabled={isSubmitting || !!uploadProgressText}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 text-xs border border-neutral-300 rounded-xs hover:bg-neutral-50 text-neutral-700 transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs border border-neutral-300 rounded-xs hover:bg-neutral-50 text-neutral-800 transition-colors font-medium"
                   >
                     <Upload className="w-3.5 h-3.5" />
-                    <span>동영상 선택</span>
+                    <span>컴퓨터 동영상 선택</span>
                   </button>
                   <input
                     ref={videoInputRef}
@@ -975,30 +1029,119 @@ export const BoardView: React.FC<BoardViewProps> = ({
                     className="hidden"
                   />
                 </div>
-                <p className="text-[11px] text-neutral-400 mb-2">
-                  원활한 업로드 및 스트리밍 재생을 위해 50MB 이하의 MP4 동영상을 권장합니다.
-                </p>
 
+                {/* YouTube URL Input Field */}
+                <div className="mb-3 space-y-1.5 bg-neutral-50 p-2.5 rounded-xs border border-neutral-200/80">
+                  <div className="flex items-center gap-2">
+                    <div className="relative flex-1">
+                      <Youtube className="w-4 h-4 text-red-600 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="url"
+                        value={youtubeInputUrl}
+                        onChange={(e) => {
+                          setYoutubeInputUrl(e.target.value);
+                          if (youtubeInputError) setYoutubeInputError(null);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddYouTubeUrl();
+                          }
+                        }}
+                        placeholder="유튜브 영상 주소 (예: https://www.youtube.com/watch?v=... 또는 https://youtu.be/...)"
+                        className="w-full pl-8 pr-3 py-1.5 bg-white border border-neutral-300 rounded-xs text-xs font-mono focus:outline-none focus:border-neutral-900"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddYouTubeUrl}
+                      disabled={isSubmitting}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium rounded-xs hover:bg-neutral-800 transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>유튜브 추가</span>
+                    </button>
+                  </div>
+                  {youtubeInputError && (
+                    <p className="text-[11px] text-red-600 flex items-center gap-1 mt-1 font-medium">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{youtubeInputError}</span>
+                    </p>
+                  )}
+                  <p className="text-[11px] text-neutral-400">
+                    * 유튜브 일반 영상 및 Shorts 주소, youtu.be 단축 주소 모두 지원됩니다.
+                  </p>
+                </div>
+
+                {/* Attached Videos List with Live Thumbnails */}
                 {formVideoUrls.length > 0 && (
-                  <div className="space-y-2 mt-2">
-                    {formVideoUrls.map((vUrl, vIdx) => (
-                      <div
-                        key={vIdx}
-                        className="flex items-center justify-between p-2.5 bg-neutral-50 border border-neutral-200 rounded-xs text-xs"
-                      >
-                        <span className="truncate max-w-[80%] font-mono text-neutral-700">
-                          동영상 첨부 #{vIdx + 1}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setFormVideoUrls((prev) => prev.filter((_, i) => i !== vIdx))}
-                          className="text-red-500 hover:text-red-700 p-1"
-                          title="동영상 삭제"
+                  <div className="space-y-2 mt-3">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                      등록된 동영상 ({formVideoUrls.length})
+                    </div>
+                    {formVideoUrls.map((vUrl, vIdx) => {
+                      const isYt = isYouTubeUrl(vUrl);
+                      const ytId = extractYouTubeId(vUrl);
+                      const ytThumb = isYt && ytId ? getYouTubeThumbnailUrl(ytId, 'hq') : null;
+
+                      return (
+                        <div
+                          key={vIdx}
+                          className="flex items-center justify-between p-2.5 bg-neutral-50 border border-neutral-200 rounded-xs text-xs gap-3"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))}
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            {/* Video Thumbnail */}
+                            <div className="w-16 h-10 bg-neutral-900 rounded-xs overflow-hidden shrink-0 relative flex items-center justify-center border border-neutral-200">
+                              {ytThumb ? (
+                                <img
+                                  src={ytThumb}
+                                  alt="YouTube Thumbnail"
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <video
+                                  src={`${vUrl}#t=0.001`}
+                                  preload="metadata"
+                                  muted
+                                  playsInline
+                                  className="w-full h-full object-cover"
+                                />
+                              )}
+                              <div className="absolute inset-0 bg-black/25 flex items-center justify-center pointer-events-none">
+                                <Play className="w-3.5 h-3.5 text-white fill-white" />
+                              </div>
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 mb-0.5">
+                                {isYt ? (
+                                  <span className="px-1.5 py-0.2 text-[9px] font-mono uppercase bg-red-600 text-white rounded-xs font-semibold">
+                                    YouTube
+                                  </span>
+                                ) : (
+                                  <span className="px-1.5 py-0.2 text-[9px] font-mono uppercase bg-neutral-800 text-white rounded-xs font-semibold">
+                                    Video File
+                                  </span>
+                                )}
+                                <span className="text-neutral-500 text-[11px]">동영상 #{vIdx + 1}</span>
+                              </div>
+                              <p className="truncate font-mono text-[11px] text-neutral-700">
+                                {vUrl}
+                              </p>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => setFormVideoUrls((prev) => prev.filter((_, i) => i !== vIdx))}
+                            className="text-neutral-400 hover:text-red-600 p-1.5 rounded hover:bg-red-50 transition-colors"
+                            title="동영상 삭제"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
