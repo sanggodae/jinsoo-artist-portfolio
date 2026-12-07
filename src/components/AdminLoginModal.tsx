@@ -64,55 +64,22 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ isOpen, onClos
     finished?: boolean;
   }>({ running: false, step: '' });
 
-  // Read-only inspection of IndexedDB artworks_store / artworks_list
-  // STRICT: Absolutely NO writes to Firestore, Storage, or IndexedDB
+  // Read-only inspection of the current V2 artwork store.
+  // STRICT: Absolutely NO writes to Firestore, Storage, or IndexedDB.
   const handleInspectIndexedDB = useCallback(async () => {
-    setSyncStatus({ running: true, step: 'IndexedDB (artworks_store / artworks_list) 읽기 진행 중...' });
+    setSyncStatus({ running: true, step: '현재 버전의 작품 저장소(V2) 읽기 진행 중...' });
     try {
-      // 1. Strictly read from IndexedDB directly via IDB API without fallback to INITIAL_ARTWORKS
-      let list: Artwork[] | null = null;
-      if (typeof window !== 'undefined' && window.indexedDB) {
-        const db = await new Promise<IDBDatabase>((resolve, reject) => {
-          const req = window.indexedDB.open('ARTWORK_MANAGEMENT_INDEXED_DB', 1);
-          req.onsuccess = () => resolve(req.result);
-          req.onerror = () => reject(req.error || new Error('IndexedDB 열기 실패'));
-        });
+      // Read only from the current V2 store; do not inspect or revive legacy V1 sample data.
+      let list: Artwork[] | null = await loadArtworksFromIndexedDB();
 
-        if (db.objectStoreNames.contains('artworks_store')) {
-          list = await new Promise<Artwork[] | null>((resolve) => {
-            const tx = db.transaction('artworks_store', 'readonly');
-            const store = tx.objectStore('artworks_store');
-            const req = store.get('artworks_list');
-            req.onsuccess = () => {
-              const val = req.result;
-              if (Array.isArray(val) && val.length > 0) {
-                resolve(val);
-              } else {
-                resolve(null);
-              }
-            };
-            req.onerror = () => resolve(null);
-          });
-        }
-      }
-
-      // 2. If IndexedDB was empty, check localStorage strictly
+      // If IndexedDB is empty, read the current V2 localStorage cache.
       if (!list || list.length === 0) {
-        const raw = localStorage.getItem('ARTWORK_MANAGEMENT_DB_V1');
-        if (raw) {
-          try {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              list = parsed;
-            }
-          } catch (e) {
-            console.error(e);
-          }
-        }
+        const cached = loadArtworksFromStorage();
+        if (cached.length > 0) list = cached;
       }
 
       if (!list || list.length === 0) {
-        throw new Error('IndexedDB (artworks_store/artworks_list)에 저장된 실제 작품 데이터가 비어있습니다.');
+        throw new Error('현재 버전(V2)의 작품 저장소에 데이터가 없습니다. 기본 작품 33점은 별도 초기 데이터로 제공됩니다.');
       }
 
       console.log('======================================================');
@@ -126,7 +93,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ isOpen, onClos
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          source: 'Browser IndexedDB: artworks_store / artworks_list',
+          source: 'Browser IndexedDB V2: artworks_store / artworks_list',
           totalCount: list.length,
           artworks: list.slice(0, 5).map(({ id, code, title, canvasSizeCode, material, year }) => ({
             id,
@@ -470,7 +437,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ isOpen, onClos
                       <div className="flex items-center justify-between">
                         <span className="font-semibold text-neutral-900 text-[11px] flex items-center gap-1.5">
                           <Database className="w-3.5 h-3.5 text-emerald-700" />
-                          IndexedDB 실제 작품 13개 조회 및 첫 번째 작품 확인
+                          현재 버전 작품 데이터 조회 및 첫 번째 작품 확인
                         </span>
                         <span className="text-[10px] text-neutral-500 font-mono-code bg-neutral-100 px-1.5 py-0.5 rounded border border-neutral-200">
                           읽기 전용 (무손실)
@@ -594,7 +561,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ isOpen, onClos
                         <span>
                           {syncStatus.running
                             ? 'IndexedDB 작품 데이터 읽는 중...'
-                            : 'IndexedDB 실제 작품 13개 읽기 및 첫 번째 대상 확인'}
+                            : '현재 버전 작품 데이터 읽기 및 첫 번째 대상 확인'}
                         </span>
                       </button>
                     </div>

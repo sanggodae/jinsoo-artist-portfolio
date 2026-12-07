@@ -15,10 +15,25 @@ service firebase.storage {
       allow write: if isAdmin();
     }
 
-    // Board posts storage: Public read, public create for images and videos (size <= 50MB)
-    match /board/{allPaths=**} {
+    // Board posts storage: public read; visitors may upload only media
+    // into the exact image/video folders used by the application.
+    match /board/{postId}/images/{fileName} {
       allow read: if true;
-      allow write: if request.resource.size < 50 * 1024 * 1024;
+      allow write: if isAdmin() || (
+        resource == null &&
+        request.resource != null &&
+        request.resource.size < 50 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/.*')
+      );
+    }
+    match /board/{postId}/videos/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin() || (
+        resource == null &&
+        request.resource != null &&
+        request.resource.size < 50 * 1024 * 1024 &&
+        request.resource.contentType.matches('video/.*')
+      );
     }
 
     // General default fallback

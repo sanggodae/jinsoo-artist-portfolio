@@ -265,16 +265,16 @@ export const BoardView: React.FC<BoardViewProps> = ({
       const postId = formPostId || editingPost?.id || `post_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
       // Status determination:
-      // - If admin is creating or editing: keep existing or default to 'published'
-      // - If visitor: ALWAYS 'pending', isAdminPost: false
-      let postStatus: BoardPostStatus = 'pending';
+      // - Admin posts are published by default; admins may change status when editing.
+      // - Visitor posts are published immediately; the admin can moderate them later.
+      let postStatus: BoardPostStatus = 'published';
       let postIsAdminPost = false;
 
       if (isAdmin) {
         postStatus = editingPost ? editingPost.status : 'published';
         postIsAdminPost = true;
       } else {
-        postStatus = 'pending';
+        postStatus = 'published';
         postIsAdminPost = false;
       }
 
@@ -303,7 +303,7 @@ export const BoardView: React.FC<BoardViewProps> = ({
         videoUrls: cleanVideos,
         createdAt: editingPost ? editingPost.createdAt : now,
         updatedAt: now,
-        status: isAdmin ? postStatus : 'published',
+        status: postStatus,
         authorName: formAuthorName.trim() || (isAdmin ? 'PARK JIN SOO' : '방문자'),
         isAdminPost: postIsAdminPost,
       };
@@ -315,6 +315,10 @@ export const BoardView: React.FC<BoardViewProps> = ({
       }
 
       await saveBoardPostToFirestore(postData);
+
+      if (!isAdmin && !editingPost) {
+        setVisitorNotice('방문자 게시물이 등록되어 바로 공개되었습니다.');
+      }
 
       setIsEditorOpen(false);
       await loadPosts();
@@ -853,7 +857,7 @@ export const BoardView: React.FC<BoardViewProps> = ({
                 <p className="text-xs text-neutral-500 mt-0.5">
                   {isAdmin
                     ? '관리자 권한으로 작성된 글은 즉시 [공개] 상태로 등록됩니다.'
-                    : '게시물이 스팸이거나 사회적 문제가 있을 경우 임의로 삭제될 수 있습니다.'}
+                    : '작성하신 글은 등록 즉시 공개되며, 스팸이나 부적절한 게시물은 관리자가 삭제할 수 있습니다.'}
                 </p>
               </div>
               <button
@@ -870,7 +874,7 @@ export const BoardView: React.FC<BoardViewProps> = ({
               <div className="bg-amber-50/90 border-b border-amber-200/80 px-6 py-3 text-xs text-amber-900 flex items-start gap-2.5">
                 <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <p className="leading-relaxed">
-                  게시물이 스팸이거나 사회적 문제가 있을 경우 임의로 삭제될 수 있습니다.
+                  작성하신 글은 등록 즉시 공개됩니다. 스팸이나 부적절한 게시물은 관리자가 삭제할 수 있습니다.
                 </p>
               </div>
             )}
@@ -1166,7 +1170,7 @@ export const BoardView: React.FC<BoardViewProps> = ({
                     ? '저장 중...'
                     : isAdmin
                     ? '게시물 등록 (즉시 공개)'
-                    : '게시물 등록 (승인 대기)'}
+                    : '게시물 등록 (즉시 공개)'}
                 </button>
               </div>
             </form>

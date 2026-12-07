@@ -25,6 +25,7 @@ import {
 } from '../../services/firestoreService';
 import { uploadArtistProfilePhoto } from '../../services/storageService';
 import { getArtistProfile } from '../../utils/artistProfile';
+import { hasVerifiedArtistCv } from '../../utils/portfolioDataValidation';
 
 interface CVViewProps {
   sections: CVSection[];
@@ -218,7 +219,7 @@ export const CVView: React.FC<CVViewProps> = ({
     getCVSectionsFromFirestore()
       .then((liveSections) => {
         if (!isMounted) return;
-        if (liveSections && liveSections.length > 0) {
+        if (liveSections && liveSections.length > 0 && hasVerifiedArtistCv(liveSections)) {
           onUpdateSections(liveSections);
         }
       })

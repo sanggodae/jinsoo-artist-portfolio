@@ -9,8 +9,6 @@ import {
   Sparkles,
   Clipboard,
   AlertTriangle,
-  ShieldAlert,
-  Lock,
   Database,
   Loader2,
 } from 'lucide-react';
@@ -34,7 +32,7 @@ interface ExportImportModalProps {
   onClose: () => void;
   artworks: Artwork[];
   onImportArtworks: (imported: Artwork[]) => void;
-  onResetToDefault: () => void;
+  onReloadArtworks: () => void;
 }
 
 export const ExportImportModal: React.FC<ExportImportModalProps> = ({
@@ -42,7 +40,7 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
   onClose,
   artworks,
   onImportArtworks,
-  onResetToDefault,
+  onReloadArtworks,
 }) => {
   const { isAdmin } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -50,8 +48,6 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
   const [isPastingCSV, setIsPastingCSV] = useState(false);
   const [pastedCSVText, setPastedCSVText] = useState('');
   const [importMode, setImportMode] = useState<'replace' | 'merge'>('replace');
-  const [showResetConfirmInput, setShowResetConfirmInput] = useState(false);
-  const [resetConfirmText, setResetConfirmText] = useState('');
   const [showMigrationPreview, setShowMigrationPreview] = useState(false);
   const [isMigrating, setIsMigrating] = useState(false);
   const [migrationItems, setMigrationItems] = useState<MigrationProgressItem[]>([]);
@@ -288,7 +284,7 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
     }
 
     // 14. 이전 과정에서 진행상황을 표시하세요.
-    // 예: "Firebase 이전 준비: 13점", "Firebase 이전 중: 1/13", ..., "Firebase 이전 중: 13/13"
+    // 예: "Firebase 이전 준비: 전체 작품 수", "Firebase 이전 중: 1/전체", ..., "Firebase 이전 중: 전체/전체"
     setIsMigrating(true);
     setShowMigrationPreview(true);
     setMigrationTotalCount(count);
@@ -333,7 +329,7 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
     // 1. 절대로 기존 IndexedDB 데이터를 삭제하지 않는다.
     // 2. migration 성공 여부를 확인하기 전에는 로컬 데이터를 변경하지 않는다.
     if (result.failed === 0 && result.migrated === count && result.artworks.length === count) {
-      // 13개 전체 성공이 검증된 경우에만 안전하게 로컬 상태(Storage URL 반영) 갱신
+      // 전체 작품 이전 성공이 검증된 경우에만 안전하게 로컬 상태(Storage URL 반영) 갱신
       onImportArtworks(result.artworks);
     }
 
@@ -356,7 +352,7 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
     // Firebase 이전 완료
     // 성공: X점
     // 실패: Y점
-    // 전체: 13점
+    // 전체 작품 수는 실제 이전 대상 배열에서 동적으로 계산
     // (실패한 작품이 있으면: 작품번호 / 실패 단계 / error.code / error.message)
     let summaryText = `Firebase 이전 완료\n성공: ${result.migrated}점\n실패: ${result.failed}점\n전체: ${result.total}점`;
     if (result.failedDetails && result.failedDetails.length > 0) {
@@ -379,10 +375,10 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
     // Condition 4: INITIAL_ARTWORKS는 migration source로 사용하지 않는다.
     if (
       artworks === INITIAL_ARTWORKS ||
-      (artworks.length === 12 && artworks[0]?.id === INITIAL_ARTWORKS[0]?.id)
+      (artworks.length === INITIAL_ARTWORKS.length && artworks[0]?.id === INITIAL_ARTWORKS[0]?.id)
     ) {
       alert(
-        '초기 가상 샘플 데이터(INITIAL_ARTWORKS)는 migration source로 사용할 수 없습니다. 백업 JSON 파일을 선택해 주세요.'
+        '기본 포트폴리오 작품 33점은 이미 검증된 초기 데이터입니다. Firebase 전체 이전은 별도 백업 JSON을 선택해 실행해 주세요.'
       );
       return;
     }
@@ -688,11 +684,11 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
                 className="flex-1 flex items-center justify-center gap-2 p-2.5 bg-neutral-900 hover:bg-neutral-800 disabled:bg-neutral-300 text-white rounded text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed shadow-xs"
               >
                 <Upload className="w-3.5 h-3.5 text-amber-400" />
-                <span>백업 JSON 파일 선택 및 Firebase 전체 이전 실행 (13점)</span>
+                <span>백업 JSON 파일 선택 및 Firebase 전체 이전 실행</span>
               </button>
               {artworks.length > 0 &&
                 artworks !== INITIAL_ARTWORKS &&
-                !(artworks.length === 12 && artworks[0]?.id === INITIAL_ARTWORKS[0]?.id) && (
+                !(artworks.length === INITIAL_ARTWORKS.length && artworks[0]?.id === INITIAL_ARTWORKS[0]?.id) && (
                   <button
                     type="button"
                     id="trigger-current-artworks-migration-btn"
@@ -1017,74 +1013,24 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
             )}
           </div>
 
-          {/* Reset to Default - Hardened with strict safety lock against accidental data loss */}
-          <div className="pt-3 border-t border-neutral-200 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-neutral-600 font-medium flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-neutral-400" />
-                샘플 회화 데이터 ({INITIAL_ARTWORKS.length}점)로 강제 초기화
-              </span>
-              <button
-                type="button"
-                id="toggle-reset-lock-btn"
-                onClick={() => {
-                  setShowResetConfirmInput(!showResetConfirmInput);
-                  setResetConfirmText('');
-                }}
-                className="text-[11px] text-neutral-500 hover:text-neutral-800 underline"
-              >
-                {showResetConfirmInput ? '초기화 취소' : '초기화 메뉴 열기'}
-              </button>
+          {/* Reload the current Firestore artwork list; this action does not reset or overwrite data. */}
+          <div className="pt-3 border-t border-neutral-200 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-neutral-700 text-xs font-medium">Firestore 작품 목록 다시 불러오기</p>
+              <p className="text-neutral-500 text-[11px] mt-0.5">저장된 작품을 다시 읽습니다. 서버 데이터는 수정하거나 삭제하지 않습니다.</p>
             </div>
-
-            {showResetConfirmInput && (
-              <div className="p-3 bg-red-50/80 border border-red-200 rounded space-y-2">
-                <div className="flex items-start gap-2 text-red-800">
-                  <ShieldAlert className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                  <div className="space-y-1">
-                    <p className="font-semibold text-xs text-red-900">
-                      ⚠️ 실제 작품 데이터 영구 덮어쓰기 주의
-                    </p>
-                    <p className="text-[11px] text-red-700 leading-relaxed">
-                      현재 등록된 실제 작품 ({artworks.length}점) 전체가 지워지고, 초기 템플릿의 가상 샘플 회화 ({INITIAL_ARTWORKS.length}점)로 교체됩니다. 이 작업은 되돌릴 수 없습니다.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="pt-1 space-y-1.5">
-                  <label className="block text-[11px] font-medium text-neutral-700">
-                    실행하려면 아래에 <span className="font-mono-code text-red-700 font-bold select-all">초기화확인</span> 을 정확히 입력하세요:
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={resetConfirmText}
-                      onChange={(e) => setResetConfirmText(e.target.value)}
-                      placeholder="초기화확인"
-                      className="flex-1 px-2.5 py-1.5 text-xs border border-red-300 rounded bg-white focus:outline-none focus:border-red-600"
-                    />
-                    <button
-                      type="button"
-                      id="reset-sample-data-btn"
-                      disabled={resetConfirmText !== '초기화확인'}
-                      onClick={() => {
-                        if (resetConfirmText !== '초기화확인') return;
-                        if (confirm(`정말로 현재 ${artworks.length}점의 실제 작품을 초기 가상 샘플 12점으로 되돌리시겠습니까?`)) {
-                          onResetToDefault();
-                          setShowResetConfirmInput(false);
-                          setResetConfirmText('');
-                          onClose();
-                        }
-                      }}
-                      className="flex items-center gap-1 px-3 py-1.5 text-xs text-white bg-red-600 hover:bg-red-700 disabled:bg-neutral-300 disabled:text-neutral-500 rounded font-medium transition-colors cursor-pointer disabled:cursor-not-allowed"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      <span>확인 및 덮어쓰기</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
+            <button
+              type="button"
+              id="reload-firestore-artworks-btn"
+              onClick={() => {
+                onReloadArtworks();
+                onClose();
+              }}
+              className="shrink-0 flex items-center gap-1.5 px-3 py-2 text-xs text-neutral-700 bg-neutral-100 hover:bg-neutral-200 rounded font-medium transition-colors"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>다시 불러오기</span>
+            </button>
           </div>
         </div>
 

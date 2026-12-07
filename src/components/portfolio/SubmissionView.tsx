@@ -525,7 +525,7 @@ export const SubmissionView: React.FC<SubmissionViewProps> = ({
               </span>
             </h1>
             <p className="text-xs text-neutral-500 mt-1">
-              기존 작품 13점, CV, 작가노트를 원본 보존 상태로 선택하여 A4 가로형 공모전 제출 도록을 생성합니다.
+              등록된 작품, CV, 작가노트를 원본 보존 상태로 선택하여 A4 가로형 공모전 제출 도록을 생성합니다.
             </p>
           </div>
 

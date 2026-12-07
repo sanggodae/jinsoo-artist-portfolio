@@ -388,7 +388,7 @@ export const ContactView: React.FC<ContactViewProps> = ({
               </div>
               <p className="text-[11px] text-neutral-500 leading-relaxed">
                 현재 신규 작품번호 형식: <code className="font-mono font-semibold text-neutral-800">YYSSSM-00,000</code><br />
-                전체 누적 시작번호: <strong>{settings.codeSettings?.overallCounterOffset ?? 14}</strong>번 (기존 13점 보존)<br />
+                전체 누적 시작번호: <strong>{settings.codeSettings?.overallCounterOffset ?? 41}</strong>번 (현재 작품 목록의 최대 누적번호 다음 번호)<br />
                 상단 [관리자 설정] 버튼을 눌러 전체 누적번호와 연도별 시작번호를 직접 조정할 수 있습니다.
               </p>
             </div>
@@ -730,13 +730,13 @@ export const ContactView: React.FC<ContactViewProps> = ({
                     <input
                       type="number"
                       min={1}
-                      value={formData.codeSettings?.overallCounterOffset ?? 14}
+                      value={formData.codeSettings?.overallCounterOffset ?? 41}
                       onChange={(e) =>
                         setFormData({
                           ...formData,
                           codeSettings: {
                             ...(formData.codeSettings || { yearlyCounters: {} }),
-                            overallCounterOffset: parseInt(e.target.value, 10) || 14,
+                            overallCounterOffset: parseInt(e.target.value, 10) || 41,
                           },
                         })
                       }
