@@ -73,86 +73,34 @@
 - 검증되지 않은 원격 CV 데이터는 화면/캐시에 반영하지 않으며, Firestore 원격 문서를 삭제·수정하지 않음.
 
 
-## 추가 안정화 수정 (2026-12-07, 작품 ID 및 Board 공개 흐름)
-- 작품 제외 조건에서 ID `art-001`~`art-009`를 샘플로 간주하던 조건을 제거. 2026-12-07 백업에서 해당 ID들이 진수형의 실제 작품에 사용되고 있음을 확인했으므로, ID가 아닌 확인된 샘플 제목만 제외하도록 변경.
-- 백업의 작품 33점을 새 제외 조건에 대조한 결과, 제외된 작품 0점 / 유지된 작품 33점 / ID 중복 0건.
-- Board 방문자 조회는 Firestore 보안 규칙과 일치하도록 `status == 'published'` 조건을 포함한 쿼리로 변경. 관리자는 기존처럼 전체 게시물을 조회.
-- 방문자 게시물은 즉시 `published` 상태로 등록하도록 흐름을 명확히 정리. 관리자 게시물의 상태 변경 및 삭제 권한 흐름은 유지.
-- TypeScript 5.8.3 `transpileModule` 구문 검사: src 내 TS/TSX 50개 파일, 진단 0건.
+## 2026-12-09 추가 기능 작업
+- 가격/판매 상태, 비공개 거래정보, A4 캡션 개선 내역은 `ADDITIONS_PROGRESS_KO.md` 참조.
+- TypeScript/TSX 구문 검사 0건. 전체 빌드 및 실제 Firebase 권한 테스트는 미수행.
 
-## 여전히 미완료인 검증
-- 전체 의존성 기반 빌드/타입 검사 및 브라우저 테스트는 의존성 설치가 완료되지 않아 미수행.
-- Firebase 원격 `cv`, `boardPosts`, `artworks` 문서의 실제 내용은 읽기 전용 내보내기 자료를 받지 못해 대조하지 못함. 따라서 원격 데이터의 실제 상태나 홈페이지 실화면 반영은 검증 완료로 간주하지 않음.
-- Firebase 원격 문서 변경/삭제/덮어쓰기 및 실제 배포는 수행하지 않음.
+## 추가 점검 및 수정 (2026-12-09, v6 작업)
+- Firestore 보안 규칙을 재검토하고 관리자 판정에 `email_verified == true` 조건을 추가. Storage 규칙과 관리자 인증 조건을 일치시킴.
+- Board 방문자 조회가 전체 컬렉션을 읽은 뒤 클라이언트에서 공개 글만 거르던 문제를 수정. Firestore Rules는 쿼리 결과 전체가 허용되어야 하므로 방문자 요청은 `status == 'published'` 조건을 쿼리 자체에 포함하도록 변경. 관리자 요청은 전체 목록 조회를 유지.
+- 호당 기준가격을 0원으로 설정했을 때 기존 `|| 150000` 처리로 기본가격이 되살아나던 문제를 수정. 설정값이 명시적으로 0이면 0을 유지하도록 `??` 처리로 통일.
+- `inquiries` 컬렉션은 서버의 Firebase Admin SDK에서만 기록되는 것을 확인. 클라이언트 Firestore 규칙의 기본 거부 정책과 충돌하지 않음.
+- `_connection_test_`는 클라이언트 연결 확인용 읽기 경로이며 현재 기본 거부 규칙에 의해 권한 거부될 수 있음. 연결 확인 함수는 오프라인 오류와 권한 오류를 구분하여 권한 오류를 네트워크 연결 성공으로 취급하는 구조임.
 
-## 추가 보완 (2026-12-07, 로컬 안정화 후속)
-- IndexedDB fallback에도 남아 있던 `art-00*` ID 일괄 제외 조건을 제거. 이 ID 패턴은 실제 작가 작품에도 사용되므로, Firestore 경로와 동일하게 확인된 과거 샘플 제목만 제외하도록 수정.
-- 방문자 Board 게시물은 기존 승인 대기 흐름(`pending`)으로 유지하도록 복원. 방문자 작성 자유는 유지하며, 공개 여부는 관리자가 기존 승인 기능으로 관리. 방문자 즉시 공개로 동작을 바꾸지 않음.
-- Firestore rules는 변경하지 않음. 원격 Firebase 자료 및 실제 배포본에는 영향 없음.
-- 후속 TypeScript 5.8.3 transpile 구문 검사: `src/` 내 TS/TSX 50개 파일, 진단 0건.
-- CV 기본 데이터: 6개 섹션, 24개 항목 확인. 실제 Firestore CV 원격 문서는 제공된 내보내기 자료가 없어 대조 미완료.
-- 전체 의존성 기반 빌드 및 브라우저 테스트는 미수행.
+## v6 재검증
+- TypeScript 5.8.3 `transpileModule`: TS/TSX 51개 파일, 구문 진단 0건.
+- 작품 이미지: 33개 파일 확인, 총 약 8.33MB, 가장 큰 이미지 약 0.52MB.
+- `npm install --no-audit --no-fund --prefer-offline --fetch-retries=1 --fetch-timeout=30000` 실행이 300초 제한 내 완료되지 않음.
+- 따라서 Vite 전체 빌드, 의존성 기반 타입 검사, Firebase Rules 컴파일러/에뮬레이터 권한 테스트, 실제 브라우저 UI 테스트는 여전히 미수행. 위 수정은 소스 검토 및 정적 확인 결과이며 Firebase 배포 검증 완료를 뜻하지 않음.
+- 실제 Firebase/Firestore, Storage, GitHub, Vercel 배포에는 접근하거나 변경하지 않음.
 
+## v8 추가 정적 검사 (2026-12-09)
+- ArtworkDetailModal 거래정보 비동기 조회 경합 방지: 작품 변경 시 이전 요청 토큰 무효화, 현재 요청 결과만 상태 반영.
+- WorksListView 가격 입력: 빈 문자열/비수치 입력은 저장하지 않고 기존 값 복원, 0 이상의 유효 숫자만 저장하도록 확인.
+- TypeScript 5.8.3 `transpileModule`: `src/` 및 `scripts/`와 `server.ts`의 TS/TSX 52개 파일 검사, 구문 진단 0건.
+- 전체 빌드, 의존성 기반 타입 검사, Firestore Rules 에뮬레이터 테스트, 실제 브라우저/인쇄 테스트는 미수행. 정적 구문 검사 결과를 전체 기능 검증 통과로 해석하면 안 됨.
 
-## 2026-12-07 게시판 공개 방식 변경(로컬 소스)
-- 방문자 신규 게시물 상태를 `pending`에서 `published`로 변경하여 등록 즉시 공개하도록 수정.
-- Firestore 보안 규칙에서 비관리자 신규 게시물은 `published`만 생성 가능하도록 제한.
-- 관리자 신규 게시물은 기존처럼 즉시 공개, 관리자 수정/삭제 권한과 기존 게시물 상태 관리 UI는 유지.
-- 변경은 로컬 소스에만 적용했으며 Firebase 원격 규칙 배포 및 홈페이지 배포는 하지 않음.
-
-## 후속 안정화 점검 (2026-12-07, 방문자 즉시 공개 정책 재확인)
-- 사용자의 최종 운영 방침에 따라 방문자 신규 게시물은 `published`로 저장하고 등록 즉시 공개하도록 유지.
-- Firestore 규칙은 방문자 신규 생성에 `status == 'published'` 및 `isAdminPost == false`를 요구하며, 기존 문서의 수정·삭제는 관리자만 가능하도록 확인.
-- 방문자 화면 조회는 `status == 'published'` 조건을 포함하고, 관리자 화면은 전체 상태의 게시물을 조회하는 기존 구조를 유지.
-- 관리자 상태 변경 함수와 삭제 함수에 관리자 권한 확인이 남아 있음을 정적 검사로 확인.
-- 방문자 성공 안내 문구가 즉시 공개 정책과 일치함을 확인.
-- TypeScript 5.8.3 transpile 구문 검사: TS/TSX 50개 파일, 진단 0건.
-- Board 공개 흐름 정적 검사 7개 항목 모두 통과.
-- 전체 의존성 설치 재시도(`npm install --ignore-scripts --no-audit --no-fund`)도 실행 제한 시간 내 완료되지 않음. 따라서 전체 빌드, 의존성 기반 타입 검사 및 실제 브라우저 테스트는 여전히 미수행.
-- Firebase 원격 규칙/데이터와 실제 배포 사이트는 변경하지 않음. 이 소스의 `firestore.rules`가 실제 프로젝트에 배포된 상태인지도 미확인.
-
-## 추가 보안 점검 (2026-12-07, Firestore 진단 컬렉션)
-- `firestore.rules`의 `/migration-test/{docId}`가 `allow read, write: if true`로 설정되어 있어 인증되지 않은 누구나 진단 문서를 읽고 쓸 수 있는 상태임을 확인.
-- 앱에서 이 경로는 관리자 패널의 Firestore 연결 테스트에 사용됨을 `src/services/firestoreService.ts`에서 확인.
-- 진단 컬렉션 접근을 `isAdmin()`으로 제한하도록 로컬 `firestore.rules`를 수정. 일반 방문자 글 등록/공개 정책과는 별개이며 Board 규칙은 변경하지 않음.
-- 이 규칙 수정은 로컬 소스에만 반영. 실제 Firebase 배포 규칙은 조회/변경하지 않음.
-- `npm install --ignore-scripts --no-audit --no-fund --prefer-offline` 재시도도 실행 제한 시간 초과. `node_modules`가 생성되지 않아 전체 빌드 및 의존성 기반 타입 검사는 여전히 불가.
-
-## 추가 보안 안정화 (2026-12-07, Firestore 읽기 규칙 범위 정리)
-- 기존 전역 catch-all 규칙 `allow read: if true`가 `boardPosts`의 공개 글 전용 읽기 규칙과 OR로 결합되어 비공개/승인 대기 게시물도 일반 방문자에게 노출될 수 있는 구조를 확인.
-- 전역 공개 읽기 허용을 제거하고, 실제 공개 포트폴리오 컬렉션(`artworks`, `exhibitions`, `awards`, `cv`, `artistNotes`, `siteSettings`)에만 방문자 읽기를 명시.
-- `boardPosts`는 `status == 'published'`인 문서만 일반 방문자 읽기 허용. 방문자 신규 생성은 `published` 및 `isAdminPost == false` 조건으로 제한. 기존 게시물 수정/삭제는 관리자만 가능.
-- `submissions`, `migration-test`, `_connection_test_`는 관리자만 읽고 쓸 수 있도록 명시. 미등록 컬렉션은 공개 읽기를 기본 허용하지 않음.
-- 이 규칙은 로컬 `firestore.rules`에만 반영. 실제 Firebase 규칙은 조회 또는 배포하지 않음.
-- 규칙 구조 점검 8개 항목 통과(전역 공개 읽기 제거, 게시판 공개 조건, 방문자 생성 조건, 관리자 수정/삭제, 제출/진단 컬렉션 제한, 중괄호 균형).
-- TypeScript 5.8.3 transpile 구문 검사: `src/` 내 TS/TSX 50개 파일, 진단 0건.
-- 프로젝트에 `firebase.json`, `.firebaserc`가 없고 `node_modules`도 없음. 패키지 레지스트리 DNS 연결 실패로 의존성 설치 불가하여 전체 빌드/Emulator 테스트 미수행.
-- 실제 Firebase 규칙/데이터/호스팅 배포본은 변경하지 않음.
-
-
-## 추가 보안 안정화 (2026-12-07, 게시판 파일 업로드 경로)
-- `storage.rules`에서 기존 `/board/{allPaths=**}` 경로에 방문자가 파일 종류와 관계없이 50MB 미만 파일을 업로드할 수 있던 규칙을 확인.
-- 앱의 실제 업로드 경로(`board/{postId}/images/{fileName}`, `board/{postId}/videos/{fileName}`)에 맞춰 규칙을 구체화.
-- 방문자 이미지 업로드는 `image/*`, 동영상 업로드는 `video/*` MIME 유형으로 제한하고 각각 50MB 미만 조건을 유지. 관리자는 기존처럼 쓰기 가능.
-- 게시판 파일 공개 읽기 및 기존 artwork/기타 파일 공개 읽기 동작은 변경하지 않음.
-- 수정은 로컬 `storage.rules`에만 반영. Firebase Storage 원격 규칙은 조회/배포하지 않음.
-- 참고: MIME 유형 검사는 업로드 메타데이터 기반이며, 악성 파일의 실제 내용까지 판별하는 바이러스 검사 기능은 아님.
-- 방문자 업로드는 새 파일 생성만 허용(`resource == null`)하도록 추가 제한하여 기존 파일 덮어쓰기/삭제를 막음. 관리자 쓰기 권한은 유지.
-
-## 추가 안정화 점검 (2026-12-07, Firebase 경로 및 보안 규칙 교차 확인)
-- 앱에서 사용하는 Firestore 컬렉션/진단 경로 `artworks`, `exhibitions`, `awards`, `cv`, `artistNotes`, `siteSettings`, `boardPosts`, `submissions`, `migration-test`, `_connection_test_`를 추출해 로컬 `firestore.rules`와 대조. 누락된 명시 규칙 없음.
-- Firestore catch-all 규칙은 관리자 쓰기만 허용하며 공개 읽기 허용은 없음. 공개 포트폴리오 컬렉션은 각 컬렉션별 `allow read: if true` 규칙으로, 게시판은 `published` 상태 문서만 방문자에게 공개하도록 구성됨.
-- 게시판 방문자 신규 생성 조건(`status == published`, `isAdminPost == false`), 방문자 조회 쿼리의 `status == published` 제약, 게시물 수정/삭제 관리자 전용 조건을 소스와 규칙에서 교차 확인.
-- 앱의 Storage 업로드 경로 `board/{postId}/images/{fileName}` 및 `board/{postId}/videos/{fileName}`와 Storage 규칙 경로가 일치함. 방문자 신규 파일만 허용, 이미지/동영상 MIME 유형 및 50MB 미만 조건 확인.
-- TypeScript 5.8.3 `transpileModule` 검사 재실행: `src/` 내 TS/TSX 50개 파일, 진단 0건.
-- `npm run build` 실제 실행 결과 `vite: not found`로 중단. 현재 `node_modules`가 없고 npm 캐시도 의존성 설치에 충분하지 않음. DNS에서 `registry.npmjs.org` 확인도 되지 않아 패키지 설치를 진행할 수 없는 환경임. 전체 빌드/타입 검사/브라우저 테스트는 미완료.
-- Firebase 프로젝트 식별 정보는 `firebase-applet-config.json`에서 확인됨: project ID `gen-lang-client-0635539736`, Firestore database ID `ai-studio-artworkmanagemen-3dc860c2-f0d3-49b5-8f1b-ae981ebb9a15`. `src/services/firebase.ts`는 Storage 버킷 `gs://gen-lang-client-0635539736-artworks-seoul`을 명시적으로 사용함. 반면 `firebase.json`, `.firebaserc`는 소스에 없음. 따라서 프로젝트 식별자는 소스에서 확인되나 CLI 배포 구성은 미완료.
-- 원격 Firestore 자료를 이 환경에서 직접 열람하거나 내보내지 않았음. 기존 작품 백업은 33점이며 ID 중복 없음. 원격 `cv`, `boardPosts`, `artistNotes`, `siteSettings` 문서의 실제 내용 및 보존 상태는 미확인.
-- 실제 Firebase 규칙/Storage 규칙/문서 및 Hosting 배포는 수행하지 않음.
-
-## 2026-12-07 추가 확인: 서울 Storage 버킷 및 배포 환경
-- 사용자의 이전 설정 설명에 따라 Storage 초기화 코드를 재확인함. `src/services/firebase.ts`의 `getStorage(app, STORAGE_BUCKET_URI)`가 `gs://gen-lang-client-0635539736-artworks-seoul`을 명시적으로 사용하므로 앱의 실제 Storage 인스턴스 대상은 서울 버킷임. 기본 applet config의 `storageBucket` 값과 혼동해 불필요하게 버킷을 변경하지 않음.
-- `npm install --no-package-lock --ignore-scripts --prefer-offline`을 재시도했으나 120초 제한으로 종료됨. `node_modules`는 생성되지 않았고 전체 빌드는 여전히 미수행.
-- 앱 서버는 Express + Vite 구조이며 운영 모드에서 `dist`를 정적 제공하고 API를 함께 처리함. 배포 시 단순 정적 Hosting만으로는 API가 제공되지 않으므로 서버 런타임(예: Cloud Run)과 Hosting rewrite 구성을 함께 확인해야 함.
-- 소스에서 사용하는 서버 환경변수는 `FIREBASE_PROJECT_ID`, `GEMINI_API_KEY`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE`, `SMTP_FROM` 등임. 실제 배포 환경에 설정되어 있는지는 미확인.
-- `firebase.json` 및 `.firebaserc` 부재로 CLI 배포 대상과 Hosting/Cloud Run 연결 구성은 아직 확정할 수 없음. 원격 규칙/데이터/배포는 수행하지 않음.
+## v14 가격 공개 정책 정적 점검 (2026-12-09)
+- 홈페이지 WORK LIST: 관리자 가격 열은 항상 표시, 일반 방문자는 전체 공개 설정이 켜진 경우만 표시하도록 조건 통일.
+- 개별 WORK 상세: 관리자 가격/판매상태는 항상 표시, 일반 방문자는 전체 공개 설정에 따라 가격/판매상태 영역 전체 표시 여부 결정.
+- 제출용 PDF WORK LIST 및 A4 캡션: 전체 공개 설정이 켜진 경우 가격을 표시하며, 판매 완료/비매품은 상태 문구로 대체.
+- 작품별 `priceVisible` 체크박스 및 타입 필드 참조 제거 확인.
+- TypeScript 5.8.3 transpile parser: TS/TSX 52개 파일, 문법 진단 0건.
+- 제한: 전체 앱 빌드, 실제 브라우저 렌더링/인쇄, Firebase Rules Emulator 및 실계정 권한 테스트는 미실행.

@@ -863,6 +863,8 @@ export const SubmissionView: React.FC<SubmissionViewProps> = ({
                               <div className="w-10 h-10 mx-auto bg-neutral-100 border border-neutral-200 flex items-center justify-center overflow-hidden">
                                 <img
                                   src={art.imageUrl}
+                                  loading="lazy"
+                                  decoding="async"
                                   alt={art.title}
                                   className="w-full h-full object-contain"
                                 />
@@ -1136,6 +1138,8 @@ export const SubmissionView: React.FC<SubmissionViewProps> = ({
                         <div className="w-full aspect-[4/3] bg-neutral-100 flex items-center justify-center overflow-hidden mb-2">
                           <img
                             src={art.imageUrl}
+                            loading="lazy"
+                            decoding="async"
                             alt={art.title}
                             className="w-full h-full object-contain"
                           />

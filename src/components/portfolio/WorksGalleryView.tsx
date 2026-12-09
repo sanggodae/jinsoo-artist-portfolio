@@ -150,6 +150,8 @@ export const WorksGalleryView: React.FC<WorksGalleryViewProps> = ({
                 <div className="relative bg-[#F5F4F0] p-4 sm:p-6 flex items-center justify-center min-h-[280px] sm:min-h-[320px] max-h-[380px] border-b border-neutral-200/80 overflow-hidden">
                   <img
                     src={art.imageUrl}
+                    loading="lazy"
+                    decoding="async"
                     alt={art.title}
                     referrerPolicy="no-referrer"
                     className="max-h-[260px] sm:max-h-[300px] max-w-full w-auto h-auto object-contain transition-transform duration-500 group-hover:scale-[1.02] shadow-[0_4px_20px_rgba(0,0,0,0.08)] bg-white"

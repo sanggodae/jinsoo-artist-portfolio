@@ -107,29 +107,17 @@ export const ADMIN_EMAIL = 'jinsoop10@gmail.com';
 export async function checkUserIsAdmin(user: User | null, forceRefresh = false): Promise<boolean> {
   if (!user) return false;
 
-  // 1. Direct synchronous email check: if email is jinsoop10@gmail.com, immediately true
-  const userEmail = (user.email || '').toLowerCase().trim();
-  if (userEmail === ADMIN_EMAIL) {
-    return true;
-  }
-
-  // 2. Token claims check with forceRefresh option
+  // Keep the client-side admin decision identical to Firestore/Storage rules:
+  // exact administrator email AND a verified email token claim are both required.
   try {
     const idTokenResult = await user.getIdTokenResult(forceRefresh);
-    const email = (user.email || (idTokenResult.claims.email as string) || '').toLowerCase().trim();
+    const email = (user.email || (idTokenResult.claims.email as string) || '')
+      .toLowerCase()
+      .trim();
 
-    // Primary admin rule: specific administrator email
-    if (email === ADMIN_EMAIL) {
-      return true;
-    }
-
-    // Secondary fallback: custom claim 'admin === true'
-    return idTokenResult.claims.admin === true;
+    return email === ADMIN_EMAIL && idTokenResult.claims.email_verified === true;
   } catch (err) {
     console.error('Failed to verify admin status:', err);
-    if (userEmail === ADMIN_EMAIL) {
-      return true;
-    }
     return false;
   }
 }

@@ -6,8 +6,8 @@ import {
   setDoc,
   deleteDoc,
   query,
-  where,
   orderBy,
+  where,
   onSnapshot,
 } from 'firebase/firestore';
 import { db, getFirebaseFirestore, getFirebaseAuth } from './firebase';
@@ -712,12 +712,11 @@ export async function testSmallFirestoreConnection(): Promise<FirestoreConnectio
 export async function fetchBoardPostsFromFirestore(isAdminUser: boolean = false): Promise<BoardPost[]> {
   try {
     const dbInstance = getFirebaseFirestore();
-    const boardPostsRef = collection(dbInstance, COLLECTIONS.BOARD_POSTS);
-    // Firestore rules require visitor queries to constrain results to published posts.
-    // Admins retain the full collection view for moderation.
+    // Firestore Security Rules evaluate the query itself, not the client-side filter below.
+    // Visitors must constrain the query to published posts; administrators may read all posts.
     const postsQuery = isAdminUser
-      ? boardPostsRef
-      : query(boardPostsRef, where('status', '==', 'published'));
+      ? collection(dbInstance, COLLECTIONS.BOARD_POSTS)
+      : query(collection(dbInstance, COLLECTIONS.BOARD_POSTS), where('status', '==', 'published'));
     const snap = await getDocs(postsQuery);
     
     if (snap.empty) {
@@ -848,3 +847,18 @@ export async function deleteBoardPostFromFirestore(postId: string): Promise<void
 }
 
 
+
+
+/* =========================================================
+   Private artwork sales records (관리자 전용 비공개 거래정보)
+   ========================================================= */
+export async function getArtworkSalesRecord(artworkId: string) {
+  const db = getFirebaseFirestore();
+  const snap = await getDoc(doc(db, 'salesRecords', artworkId));
+  return snap.exists() ? snap.data() : null;
+}
+
+export async function saveArtworkSalesRecord(artworkId: string, record: { actualAmount: number; saleDate: string; buyerName: string; buyerContact: string; memo: string }) {
+  const db = getFirebaseFirestore();
+  await setDoc(doc(db, 'salesRecords', artworkId), { ...record, artworkId, updatedAt: new Date().toISOString() }, { merge: true });
+}

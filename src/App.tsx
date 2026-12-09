@@ -41,6 +41,7 @@ import {
   subscribeFirestoreCV,
   getArtistNotesFromFirestore,
   getSiteSettingsFromFirestore,
+  setSiteSettingsInFirestore,
 } from './services/firestoreService';
 import { uploadBase64ToStorage, isFirebaseStorageUrl } from './services/storageService';
 import {
@@ -265,6 +266,7 @@ export default function App() {
         // the entire Firestore collection when a few old sample documents remain:
         // valid artist records in the same collection must stay visible.
         const isLegacySampleArtwork = (artwork: any) =>
+          /^art-00[1-9]$/.test(String(artwork?.id || '')) ||
           /침묵의 결|공간의 중첩|지평선과 잔상/.test(String(artwork?.title || ''));
         const verifiedFirestoreList = Array.isArray(firestoreList)
           ? firestoreList.filter((artwork: any) => !isLegacySampleArtwork(artwork))
@@ -319,7 +321,7 @@ export default function App() {
         try {
           const stored = await loadArtworksFromIndexedDB();
           if (!isMounted) return;
-          if (stored && stored.length > 0 && !stored.some((a: any) => /침묵의 결|공간의 중첩|지평선과 잔상/.test(String(a?.title || '')))) {
+          if (stored && stored.length > 0 && !stored.some((a: any) => String(a.id || '').startsWith('art-00'))) {
             setArtworks(stored);
             console.log(`[App] Fallback: Hydrated ${stored.length} artworks from IndexedDB.`);
           } else {
@@ -730,6 +732,15 @@ export default function App() {
               isAdmin={isAdmin}
               onEditArtwork={handleOpenEditModal}
               onDeleteArtwork={handleDeleteArtwork}
+              onUpdateArtwork={async (updated) => {
+                try { await saveArtworkToFirestore({ ...updated, updatedAt: new Date().toISOString() }); setArtworks(prev => prev.map(item => item.id === updated.id ? updated : item)); }
+                catch (err: any) { alert(`작품 정보 저장 실패: ${err.message || err}`); }
+              }}
+              onUpdateSettings={async (updated) => {
+                setSiteSettings(updated);
+                try { localStorage.setItem('PARK_JINSOO_SITE_SETTINGS_V2', JSON.stringify(updated)); await setSiteSettingsInFirestore(updated); }
+                catch (err: any) { alert(`가격 설정 저장 실패: ${err.message || err}`); }
+              }}
             />
           )}
 

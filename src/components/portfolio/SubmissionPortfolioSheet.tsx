@@ -4,6 +4,7 @@ import { formatMaterialOnCanvas, formatCanvasDimensions } from '../../utils/form
 import { getArtistProfile } from '../../utils/artistProfile';
 import { DEFAULT_ARTIST_NOTES } from '../../data/defaultPortfolioData';
 import { sortCVItems } from './CVView';
+import { getArtworkPrice } from '../../utils/pricing';
 
 interface SubmissionPortfolioSheetProps {
   submission: Submission;
@@ -105,19 +106,11 @@ export const SubmissionPortfolioSheet: React.FC<SubmissionPortfolioSheetProps> =
         (sec.id === 'otherActivities' && (s.id === 'activities' || s.category === 'activities'))
     );
     const allItems = foundSec?.items || [];
-    const filtered = allItems
-      .filter((item) => {
-        // Exclude only if explicitly unselected in cvSections (selected === false)
-        if (item.selected === false || item.includeInPortfolio === false) {
-          return false;
-        }
-        // If selectedCvIds has entries, include if it is in selectedCvIds
-        // OR if the item is active in the latest Firestore cvSections (handles newly added items)
-        if (selectedCvIdSet.size > 0) {
-          return selectedCvIdSet.has(item.id) || item.selected === true;
-        }
-        return true;
-      })
+    // Submission CV selection is authoritative. Do not fall back to the
+    // site's general CV defaults (item.selected / includeInPortfolio), because
+    // that would re-introduce items explicitly unchecked for this submission.
+    // An empty selectedCvIds array intentionally means: include no CV items.
+    const filtered = allItems.filter((item) => selectedCvIdSet.has(item.id));
     const sortedItems = sortCVItems(filtered);
     return {
       ...sec,
@@ -562,12 +555,13 @@ export const SubmissionPortfolioSheet: React.FC<SubmissionPortfolioSheetProps> =
                       <th className="py-2 px-2 w-32 whitespace-nowrap">Canvas Size</th>
                       <th className="py-2 px-2 w-32">Material</th>
                       <th className="py-2 px-1 w-12 text-center">Year</th>
+                      {settings.priceDisplayEnabled && <th className="py-2 px-2 w-24 text-right">Price</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-200">
                     {chunk.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="py-12 text-center text-neutral-400 font-mono-code text-xs">
+                        <td colSpan={settings.priceDisplayEnabled ? 8 : 7} className="py-12 text-center text-neutral-400 font-mono-code text-xs">
                           선택된 출품 작품이 없습니다.
                         </td>
                       </tr>
@@ -604,6 +598,9 @@ export const SubmissionPortfolioSheet: React.FC<SubmissionPortfolioSheetProps> =
                             <td className="py-1.5 px-1 text-center font-mono-code text-neutral-700 text-xs">
                               {art.year}
                             </td>
+                            {settings.priceDisplayEnabled && <td className="py-1.5 px-2 text-right font-mono-code text-[11px] text-neutral-800 whitespace-nowrap">
+                              {art.salesStatus === 'sold' ? '판매 완료' : art.salesStatus === 'not_for_sale' ? '비매품' : getArtworkPrice(art, settings) === null ? '가격 문의' : `${getArtworkPrice(art, settings)!.toLocaleString('ko-KR')}원`}
+                            </td>}
                           </tr>
                         );
                       })

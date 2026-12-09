@@ -64,22 +64,53 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ isOpen, onClos
     finished?: boolean;
   }>({ running: false, step: '' });
 
-  // Read-only inspection of the current V2 artwork store.
-  // STRICT: Absolutely NO writes to Firestore, Storage, or IndexedDB.
+  // Read-only inspection: prefer the current V2 store, then inspect legacy V1 only as a fallback.
+  // STRICT: no writes to Firestore, Storage, or IndexedDB; legacy data is never migrated automatically.
   const handleInspectIndexedDB = useCallback(async () => {
-    setSyncStatus({ running: true, step: '현재 버전의 작품 저장소(V2) 읽기 진행 중...' });
+    setSyncStatus({ running: true, step: '현재 저장소(V2) 및 기존 저장소(V1) 읽기 전용 확인 중...' });
     try {
-      // Read only from the current V2 store; do not inspect or revive legacy V1 sample data.
       let list: Artwork[] | null = await loadArtworksFromIndexedDB();
+      let source = 'V2';
 
-      // If IndexedDB is empty, read the current V2 localStorage cache.
       if (!list || list.length === 0) {
         const cached = loadArtworksFromStorage();
         if (cached.length > 0) list = cached;
       }
 
+      // If V2 has no saved records, inspect legacy V1 without changing or importing it.
       if (!list || list.length === 0) {
-        throw new Error('현재 버전(V2)의 작품 저장소에 데이터가 없습니다. 기본 작품 33점은 별도 초기 데이터로 제공됩니다.');
+        const legacy = await new Promise<Artwork[] | null>((resolve) => {
+          if (typeof window === 'undefined' || !window.indexedDB) return resolve(null);
+          const request = window.indexedDB.open('ARTWORK_MANAGEMENT_INDEXED_DB', 1);
+          request.onsuccess = () => {
+            const db = request.result;
+            if (!db.objectStoreNames.contains('artworks_store')) { db.close(); return resolve(null); }
+            const tx = db.transaction('artworks_store', 'readonly');
+            const getRequest = tx.objectStore('artworks_store').get('artworks_list');
+            getRequest.onsuccess = () => {
+              const value = getRequest.result;
+              db.close();
+              resolve(Array.isArray(value) && value.length ? value : null);
+            };
+            getRequest.onerror = () => { db.close(); resolve(null); };
+          };
+          request.onerror = () => resolve(null);
+        });
+        if (legacy?.length) { list = legacy; source = 'V1 IndexedDB'; }
+      }
+
+      if (!list || list.length === 0) {
+        const legacyCache = localStorage.getItem('ARTWORK_MANAGEMENT_DB_V1');
+        if (legacyCache) {
+          try {
+            const parsed = JSON.parse(legacyCache);
+            if (Array.isArray(parsed) && parsed.length) { list = parsed; source = 'V1 localStorage'; }
+          } catch { /* malformed legacy cache is ignored; no writes are performed */ }
+        }
+      }
+
+      if (!list || list.length === 0) {
+        throw new Error('V2 및 기존 V1 저장소에서 저장된 작품 데이터를 찾지 못했습니다. 기본 작품 데이터와는 별도로 확인해야 합니다.');
       }
 
       console.log('======================================================');
@@ -93,7 +124,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ isOpen, onClos
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          source: 'Browser IndexedDB V2: artworks_store / artworks_list',
+          source: `Browser artwork store inspection (${source})`,
           totalCount: list.length,
           artworks: list.slice(0, 5).map(({ id, code, title, canvasSizeCode, material, year }) => ({
             id,
@@ -109,7 +140,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ isOpen, onClos
       const firstArt = list[0];
       setSyncStatus({
         running: false,
-        step: `성공: 실제 IndexedDB 저장소에서 총 ${list.length}개의 작품을 안전하게 읽었습니다.`,
+        step: `성공: ${source} 저장소에서 총 ${list.length}개의 작품을 읽었습니다. (읽기 전용, 자동 이전 없음)`,
         artworksList: list,
         firstArtwork: firstArt,
         finished: true,
@@ -437,7 +468,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ isOpen, onClos
                       <div className="flex items-center justify-between">
                         <span className="font-semibold text-neutral-900 text-[11px] flex items-center gap-1.5">
                           <Database className="w-3.5 h-3.5 text-emerald-700" />
-                          현재 버전 작품 데이터 조회 및 첫 번째 작품 확인
+                          작품 저장소(V2/V1) 읽기 전용 확인
                         </span>
                         <span className="text-[10px] text-neutral-500 font-mono-code bg-neutral-100 px-1.5 py-0.5 rounded border border-neutral-200">
                           읽기 전용 (무손실)
@@ -445,7 +476,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ isOpen, onClos
                       </div>
 
                       <p className="text-[11px] text-neutral-600 leading-relaxed">
-                        IndexedDB (<code className="font-mono text-[10px] bg-neutral-100 px-1 py-0.5 rounded">artworks_store / artworks_list</code>)에 실제로 저장된 데이터만 직접 조회합니다. 샘플 데이터(INITIAL_ARTWORKS)는 완전히 배제되며 Firestore/Storage/IndexedDB에 어떠한 데이터도 쓰지 않습니다.
+                        현재 저장소 V2를 먼저 확인하고, 데이터가 없으면 기존 V1 IndexedDB와 localStorage를 읽기 전용으로 확인합니다. 기존 데이터는 자동 이전·수정·삭제하지 않으며 Firestore와 Storage에도 쓰지 않습니다.
                       </p>
 
                       {syncStatus.step && (
@@ -561,7 +592,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ isOpen, onClos
                         <span>
                           {syncStatus.running
                             ? 'IndexedDB 작품 데이터 읽는 중...'
-                            : '현재 버전 작품 데이터 읽기 및 첫 번째 대상 확인'}
+                            : '작품 저장소 읽기 및 첫 번째 작품 확인'}
                         </span>
                       </button>
                     </div>

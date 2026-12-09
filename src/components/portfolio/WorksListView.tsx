@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { formatMaterialOnCanvas } from '../../utils/formatters';
 import { getArtistProfile } from '../../utils/artistProfile';
+import { ArtworkCaptionPrint } from './ArtworkCaptionPrint';
+import { getArtworkPrice } from '../../utils/pricing';
 
 interface WorksListViewProps {
   artworks: Artwork[];
@@ -21,6 +23,8 @@ interface WorksListViewProps {
   isAdmin?: boolean;
   onEditArtwork?: (artwork: Artwork) => void;
   onDeleteArtwork?: (artwork: Artwork) => void;
+  onUpdateArtwork?: (artwork: Artwork) => void;
+  onUpdateSettings?: (settings: SiteSettings) => void;
 }
 
 type SortOption = 'displayOrder' | 'yearDesc' | 'yearAsc' | 'code' | 'title';
@@ -32,8 +36,14 @@ export const WorksListView: React.FC<WorksListViewProps> = ({
   isAdmin,
   onEditArtwork,
   onDeleteArtwork,
+  onUpdateArtwork,
+  onUpdateSettings,
 }) => {
   const artist = getArtistProfile(settings);
+  const priceFor = (a: Artwork) => getArtworkPrice(a, settings);
+  const priceLabel = (a: Artwork) => a.salesStatus === 'sold' ? '판매 완료' : a.salesStatus === 'not_for_sale' ? '비매품' : priceFor(a) === null ? '가격 문의' : `${priceFor(a)!.toLocaleString('ko-KR')}원`;
+  const [captionIds, setCaptionIds] = useState<string[]>([]);
+  const [captionOpen, setCaptionOpen] = useState(false);
 
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState('');
@@ -185,6 +195,21 @@ export const WorksListView: React.FC<WorksListViewProps> = ({
           </div>
         </div>
 
+        {isAdmin && <div className="mb-4 p-3 border border-neutral-200 bg-white rounded flex flex-wrap items-center gap-4 text-xs no-print">
+          <label className="flex items-center gap-2"><input type="checkbox" checked={Boolean(settings?.priceDisplayEnabled)} onChange={e=>onUpdateSettings?.({ ...(settings || {} as SiteSettings), id: settings?.id || 'general', priceDisplayEnabled: e.target.checked })}/> 방문자에게 작품 가격 공개</label>
+          <label className="flex items-center gap-2">호당 기준가격 <input type="number" min="0" step="10000" className="w-28 border rounded px-2 py-1" defaultValue={settings?.pricePerCanvasHo ?? 150000} key={settings?.pricePerCanvasHo ?? 150000} onBlur={e=>onUpdateSettings?.({ ...(settings || {} as SiteSettings), id: settings?.id || 'general', pricePerCanvasHo: Math.max(0, Number(e.target.value)) })}/> 원</label>
+          <span className="text-neutral-400">개별 작품 가격은 각 작품 행에서 조정</span>
+        </div>}
+
+        {isAdmin && <div className="mb-4 flex flex-wrap items-center justify-between gap-2 no-print">
+          <div className="text-xs text-neutral-600">캡션 인쇄용 작품 선택: <strong>{captionIds.length}점</strong></div>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setCaptionIds(filteredList.map(a => a.id))} className="px-3 py-2 border rounded text-xs hover:bg-neutral-100">현재 목록 전체 선택</button>
+            <button type="button" onClick={() => setCaptionIds([])} className="px-3 py-2 border rounded text-xs hover:bg-neutral-100">선택 해제</button>
+            <button type="button" disabled={!captionIds.length} onClick={() => setCaptionOpen(true)} className="px-4 py-2 bg-neutral-900 text-white rounded text-xs disabled:opacity-40">선택 작품 캡션 만들기</button>
+          </div>
+        </div>}
+
         {/* =========================================================
             2. Search & Filter Bar (검색, 연도 필터, 재료 필터, 정렬)
             ========================================================= */}
@@ -332,6 +357,7 @@ export const WorksListView: React.FC<WorksListViewProps> = ({
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-neutral-200 bg-[#FAF9F6] text-neutral-600 font-mono-code text-[11px] uppercase tracking-wider select-none">
+                  {isAdmin && <th className="py-3.5 px-2 w-9 text-center">선택</th>}
                   <th className="py-3.5 px-4 w-12 text-center text-neutral-400">#</th>
                   <th className="py-3.5 px-4 w-28 text-center font-semibold text-neutral-800">
                     작품 도판
@@ -351,6 +377,7 @@ export const WorksListView: React.FC<WorksListViewProps> = ({
                   <th className="py-3.5 px-4 text-center font-semibold text-neutral-800 w-20">
                     Year
                   </th>
+                  {(isAdmin || settings?.priceDisplayEnabled) && <th className="py-3.5 px-4 text-right font-semibold text-neutral-800 w-36">가격 / 판매상태</th>}
                   <th className="py-3.5 px-4 text-right font-semibold text-neutral-800 w-28">
                     {isAdmin ? '관리' : '상세보기'}
                   </th>
@@ -359,7 +386,7 @@ export const WorksListView: React.FC<WorksListViewProps> = ({
               <tbody className="divide-y divide-neutral-200/70">
                 {filteredList.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-16 text-center text-neutral-400">
+                    <td colSpan={isAdmin ? 9 : 8} className="py-16 text-center text-neutral-400">
                       <p className="text-sm text-neutral-600 mb-2">
                         조건에 일치하는 작품이 없습니다.
                       </p>
@@ -380,6 +407,7 @@ export const WorksListView: React.FC<WorksListViewProps> = ({
                       className="hover:bg-neutral-50/90 cursor-pointer transition-colors group"
                       title="클릭하여 작품 상세 도록 보기"
                     >
+                      {isAdmin && <td className="py-4 px-2 text-center" onClick={e=>e.stopPropagation()}><input aria-label={`${artwork.title} 캡션 선택`} type="checkbox" checked={captionIds.includes(artwork.id)} onChange={e=>setCaptionIds(prev=>e.target.checked?[...prev,artwork.id]:prev.filter(id=>id!==artwork.id))}/></td>}
                       {/* 1. Sequence / Order Index */}
                       <td className="py-4 px-4 text-center font-mono-code text-neutral-400 text-xs">
                         {artwork.displayOrder ?? idx + 1}
@@ -390,6 +418,8 @@ export const WorksListView: React.FC<WorksListViewProps> = ({
                         <div className="w-20 h-20 mx-auto bg-[#F8F7F4] border border-neutral-200/90 rounded-xs flex items-center justify-center p-1 overflow-hidden shadow-2xs group-hover:border-neutral-400 transition-colors">
                           <img
                             src={artwork.imageUrl}
+                            loading="lazy"
+                            decoding="async"
                             alt={artwork.title}
                             referrerPolicy="no-referrer"
                             className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
@@ -433,6 +463,15 @@ export const WorksListView: React.FC<WorksListViewProps> = ({
                       <td className="py-4 px-4 text-center font-mono-code font-medium text-neutral-700 text-xs">
                         {artwork.year}
                       </td>
+
+                      {(isAdmin || settings?.priceDisplayEnabled) && <td className="py-3 px-3 text-right" onClick={e=>e.stopPropagation()}>
+                        {isAdmin ? <div className="flex flex-col items-end gap-1">
+                          <input key={`${artwork.id}-${artwork.priceOverride ?? 'auto'}-${settings?.pricePerCanvasHo ?? 150000}`} aria-label={`${artwork.title} 가격`} type="number" min="0" step="10000" className="w-28 border rounded px-2 py-1 text-right text-xs" defaultValue={artwork.priceOverride ?? (priceFor(artwork) ?? '')} onBlur={e=>{ const raw=e.target.value.trim(); const amount=Number(raw); if(raw !== '' && Number.isFinite(amount) && amount >= 0) onUpdateArtwork?.({ ...artwork, priceOverride: amount }); else e.target.value=String(artwork.priceOverride ?? priceFor(artwork)); }}/>
+                          <select aria-label={`${artwork.title} 판매상태`} className="border rounded px-1 py-1 text-[11px]" value={artwork.salesStatus || 'available'} onChange={e=>onUpdateArtwork?.({ ...artwork, salesStatus: e.target.value as Artwork['salesStatus'] })}>
+                            <option value="available">판매 중</option><option value="sold">판매 완료</option><option value="not_for_sale">비매품</option>
+                          </select>
+                        </div> : <span className={artwork.salesStatus === 'sold' ? 'text-neutral-500' : 'text-neutral-900'}>{priceLabel(artwork)}</span>}
+                      </td>}
 
                       {/* 8. Action (일반 방문자: 상세 아이콘 / 관리자: [수정] [삭제]) */}
                       <td className="py-4 px-4 text-right">
@@ -505,6 +544,8 @@ export const WorksListView: React.FC<WorksListViewProps> = ({
                 <div className="w-24 h-24 sm:w-28 sm:h-28 bg-[#F8F7F4] border border-neutral-200 rounded-xs flex items-center justify-center p-1 shrink-0 overflow-hidden shadow-2xs">
                   <img
                     src={artwork.imageUrl}
+                    loading="lazy"
+                    decoding="async"
                     alt={artwork.title}
                     referrerPolicy="no-referrer"
                     className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
@@ -516,6 +557,7 @@ export const WorksListView: React.FC<WorksListViewProps> = ({
                   <div>
                     {/* Top line: Code + Year + Featured */}
                     <div className="flex items-center justify-between gap-2 mb-1">
+                      {isAdmin && <input aria-label={`${artwork.title} 캡션 선택`} type="checkbox" checked={captionIds.includes(artwork.id)} onClick={e=>e.stopPropagation()} onChange={e=>setCaptionIds(prev=>e.target.checked?[...prev,artwork.id]:prev.filter(id=>id!==artwork.id))}/>}
                       <span className="font-mono-code text-xs font-semibold text-neutral-950 tracking-wide">
                         {artwork.code}
                       </span>
@@ -589,6 +631,7 @@ export const WorksListView: React.FC<WorksListViewProps> = ({
           <span>FIREBASE STORAGE IMAGES PRESERVED IN ORIGINAL ASPECT RATIO</span>
         </div>
       </div>
+      {captionOpen && <ArtworkCaptionPrint artworks={artworks.filter(a=>captionIds.includes(a.id))} settings={settings} onClose={()=>setCaptionOpen(false)} />}
     </div>
   );
 };

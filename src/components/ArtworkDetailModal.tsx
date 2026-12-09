@@ -14,6 +14,14 @@ import {
 import { Artwork, SiteSettings } from '../types';
 import { formatMaterialOnCanvas } from '../utils/formatters';
 import { getArtistProfile } from '../utils/artistProfile';
+import { getArtworkPrice } from '../utils/pricing';
+import { getArtworkSalesRecord, saveArtworkSalesRecord } from '../services/firestoreService';
+
+function getLocalDateInputValue(): string {
+  const now = new Date();
+  const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+  return localDate.toISOString().slice(0, 10);
+}
 
 interface ArtworkDetailModalProps {
   artwork: Artwork | null;
@@ -47,23 +55,40 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
   const artist = getArtistProfile(settings);
   const [imageError, setImageError] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
+  const [salesOpen, setSalesOpen] = useState(false);
+  const [salesLoading, setSalesLoading] = useState(false);
+  const [salesSaving, setSalesSaving] = useState(false);
+  const [salesForm, setSalesForm] = useState({ actualAmount: '', saleDate: getLocalDateInputValue(), buyerName: '', buyerContact: '', memo: '' });
+  const salesLoadTokenRef = React.useRef(0);
 
-  // Reset image loading states when artwork changes
+  // Reset image and private sales state when the displayed artwork changes.
+  // This prevents one artwork's buyer details from remaining visible on another artwork.
   useEffect(() => {
+    salesLoadTokenRef.current += 1;
     setImageError(false);
     setImageLoaded(false);
+    setSalesOpen(false);
+    setSalesLoading(false);
+    setSalesSaving(false);
+    setSalesForm({ actualAmount: '', saleDate: getLocalDateInputValue(), buyerName: '', buyerContact: '', memo: '' });
   }, [artwork?.id, artwork?.imageUrl]);
 
-  // Keyboard navigation: Escape to close, Left/Right arrows for prev/next
+  // While the private sales dialog is open, Escape closes that dialog first and
+  // arrow keys cannot navigate to another artwork behind it.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (salesOpen) {
+        if (e.key === 'Escape' && !salesSaving) setSalesOpen(false);
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') e.stopPropagation();
+        return;
+      }
       if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowLeft' && onNavigatePrev && hasPrev) onNavigatePrev();
       if (e.key === 'ArrowRight' && onNavigateNext && hasNext) onNavigateNext();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, onNavigatePrev, onNavigateNext, hasPrev, hasNext]);
+  }, [salesOpen, salesSaving, onClose, onNavigatePrev, onNavigateNext, hasPrev, hasNext]);
 
   if (!artwork) return null;
 
@@ -156,6 +181,7 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
             {/* ADMIN ONLY CONTROLS: [수정], [삭제] */}
             {isAdmin && (
               <div className="flex items-center gap-1 pl-1 border-l border-neutral-200">
+                <button type="button" onClick={async () => { const requestToken = ++salesLoadTokenRef.current; const requestedArtworkId = artwork.id; setSalesOpen(true); setSalesLoading(true); setSalesForm({ actualAmount: '', saleDate: getLocalDateInputValue(), buyerName: '', buyerContact: '', memo: '' }); try { const rec:any = await getArtworkSalesRecord(requestedArtworkId); if (requestToken === salesLoadTokenRef.current && rec) setSalesForm({ actualAmount: String(rec.actualAmount ?? ''), saleDate: rec.saleDate || '', buyerName: rec.buyerName || '', buyerContact: rec.buyerContact || '', memo: rec.memo || '' }); } catch (err) { if (requestToken === salesLoadTokenRef.current) { console.error('Sales record load failed', err); setSalesOpen(false); alert('거래정보를 불러오지 못했습니다. 관리자 계정과 Firestore 보안 규칙을 확인해 주세요. 입력창은 안전을 위해 닫았습니다.'); } } finally { if (requestToken === salesLoadTokenRef.current) setSalesLoading(false); } }} className="px-2.5 py-1.5 text-xs border border-neutral-300 rounded hover:bg-neutral-100">거래정보</button>
                 <button
                   type="button"
                   id="detail-admin-edit-btn"
@@ -295,6 +321,12 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
                   - 작품 설명 때문에 작품 이미지가 작아지지 않음
                   - 내용이 길어도 잘리지 않고 스크롤하여 전체 확인 가능
                   ----------------------------------------------------- */}
+              {(isAdmin || settings?.priceDisplayEnabled) && <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-neutral-800">
+                {artwork.salesStatus === 'sold' && <span className="inline-flex px-3 py-1 border border-neutral-400 text-xs tracking-wide text-neutral-700">판매 완료</span>}
+                {artwork.salesStatus === 'not_for_sale' && <span className="inline-flex px-3 py-1 border border-neutral-300 text-xs tracking-wide text-neutral-600">비매품</span>}
+                {(!artwork.salesStatus || artwork.salesStatus === 'available' || isAdmin) && getArtworkPrice(artwork, settings) !== null && <span>작품 가격　<strong>{getArtworkPrice(artwork, settings)!.toLocaleString('ko-KR')}원</strong></span>}
+              </div>}
+
               {hasDescription && (
                 <div className="mt-2.5 pt-2 border-t border-neutral-200/80 print:mt-3 print:pt-2 print:border-neutral-300">
                   <span className="text-[10px] sm:text-[11px] font-mono-code tracking-[0.2em] text-neutral-400 uppercase block mb-1 font-medium print:text-neutral-700">
@@ -357,6 +389,20 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
           </button>
         </div>
       </div>
+      {salesOpen && isAdmin && <div className="fixed inset-0 z-[120] bg-black/70 flex items-center justify-center p-4" onClick={() => { if (!salesLoading && !salesSaving) setSalesOpen(false); }}>
+        <div className="w-full max-w-lg bg-white rounded shadow-2xl p-5 text-neutral-900" onClick={e=>e.stopPropagation()}>
+          <div className="flex items-center justify-between mb-4"><h3 className="font-semibold">비공개 거래정보 · {artwork.title}</h3><button onClick={()=>setSalesOpen(false)} className="text-neutral-500">닫기</button></div>
+          <p className="text-xs text-neutral-500 mb-3">관리자 전용 저장소(salesRecords)에 별도로 보관됩니다. 공개 작품정보에는 저장하지 않습니다.</p>
+          {salesLoading ? <p className="py-8 text-center text-sm">불러오는 중…</p> : <div className="grid grid-cols-2 gap-3 text-xs">
+            <label>실제 판매금액<input type="number" min="0" className="mt-1 w-full border rounded p-2" value={salesForm.actualAmount} onChange={e=>setSalesForm(v=>({...v,actualAmount:e.target.value}))}/></label>
+            <label>판매일<input type="date" className="mt-1 w-full border rounded p-2" value={salesForm.saleDate} onChange={e=>setSalesForm(v=>({...v,saleDate:e.target.value}))}/></label>
+            <label>구매자명<input className="mt-1 w-full border rounded p-2" value={salesForm.buyerName} onChange={e=>setSalesForm(v=>({...v,buyerName:e.target.value}))}/></label>
+            <label>연락처<input className="mt-1 w-full border rounded p-2" value={salesForm.buyerContact} onChange={e=>setSalesForm(v=>({...v,buyerContact:e.target.value}))}/></label>
+            <label className="col-span-2">거래 메모<textarea className="mt-1 w-full border rounded p-2" rows={3} value={salesForm.memo} onChange={e=>setSalesForm(v=>({...v,memo:e.target.value}))}/></label>
+          </div>}
+          <div className="flex justify-end gap-2 mt-4"><button disabled={salesSaving} onClick={()=>setSalesOpen(false)} className="px-3 py-2 border rounded text-xs disabled:opacity-40">취소</button><button disabled={salesLoading || salesSaving || !salesForm.actualAmount.trim() || !salesForm.saleDate.trim()} onClick={async()=>{const amount=Number(salesForm.actualAmount);if(!Number.isFinite(amount)||amount<0){alert('실제 판매금액을 0원 이상의 숫자로 입력해 주세요.');return;}if(!/^\d{4}-\d{2}-\d{2}$/.test(salesForm.saleDate) || (() => { const [y, m, day] = salesForm.saleDate.split('-').map(Number); const d = new Date(y, m - 1, day); return d.getFullYear() !== y || d.getMonth() !== m - 1 || d.getDate() !== day; })()){alert('실제로 존재하는 판매일을 입력해 주세요.');return;}setSalesSaving(true);try{await saveArtworkSalesRecord(artwork.id,{actualAmount:amount,saleDate:salesForm.saleDate,buyerName:salesForm.buyerName.trim(),buyerContact:salesForm.buyerContact.trim(),memo:salesForm.memo.trim()});setSalesOpen(false);alert('비공개 거래정보를 저장했습니다.');}catch(err:any){alert(`저장 실패: ${err.message||err}`)}finally{setSalesSaving(false);}}} className="px-4 py-2 bg-neutral-900 text-white rounded text-xs disabled:opacity-40">{salesSaving ? '저장 중…' : '저장'}</button></div>
+        </div>
+      </div>}
     </div>
   );
 };
