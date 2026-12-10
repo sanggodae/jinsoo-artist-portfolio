@@ -49,18 +49,9 @@ import {
   DEFAULT_SITE_SETTINGS,
 } from './data/defaultPortfolioData';
 import { getArtistProfile } from './utils/artistProfile';
-import { hasVerifiedArtistCv } from './utils/portfolioDataValidation';
-import { INITIAL_ARTWORKS } from './data/initialArtworks';
 
 import { Loader2 } from 'lucide-react';
 import { useAuth } from './contexts/AuthContext';
-
-function hasVerifiedArtistNote(notes: ArtistNoteItem[] | null | undefined): boolean {
-  return Array.isArray(notes) && notes.some((note) =>
-    note.title === '경계에서 바라본 풍경' &&
-    String(note.contentKo || note.content || '').includes('건축물, 선인장, 새, 하늘')
-  );
-}
 
 export default function App() {
   const { user, isAdmin } = useAuth();
@@ -75,17 +66,17 @@ export default function App() {
     }
   }, [portfolioTab, isAdmin]);
 
-  // Database State - Uses the new-version local cache; old sample cache is intentionally not read.
+  // Database State - Starts empty until primary Firestore hydration finishes (preserves 13 artworks)
   const [artworks, setArtworks] = useState<Artwork[]>(() => loadArtworksFromStorage());
   const [isHydrated, setIsHydrated] = useState(false);
 
   // Portfolio Content States (CV, Artist Notes, Contact & Site Settings)
   const [cvSections, setCvSections] = useState<CVSection[]>(() => {
     try {
-      const cached = localStorage.getItem('PARK_JINSOO_CV_SECTIONS_V2');
+      const cached = localStorage.getItem('PARK_JINSOO_CV_SECTIONS_V1');
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (hasVerifiedArtistCv(parsed)) {
+        if (Array.isArray(parsed) && parsed.length > 0) {
           return parsed;
         }
       }
@@ -96,10 +87,10 @@ export default function App() {
   });
   const [artistNotes, setArtistNotes] = useState<ArtistNoteItem[]>(() => {
     try {
-      const cached = localStorage.getItem('PARK_JINSOO_ARTIST_NOTES_V3');
+      const cached = localStorage.getItem('PARK_JINSOO_ARTIST_NOTES_V2');
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (hasVerifiedArtistNote(parsed)) {
+        if (Array.isArray(parsed) && parsed.length > 0) {
           return parsed;
         }
       }
@@ -110,20 +101,9 @@ export default function App() {
   });
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(() => {
     try {
-      const cached = localStorage.getItem('PARK_JINSOO_SITE_SETTINGS_V2');
+      const cached = localStorage.getItem('PARK_JINSOO_SITE_SETTINGS_V1');
       if (cached) {
-        const cachedSettings = JSON.parse(cached);
-        return {
-          ...DEFAULT_SITE_SETTINGS,
-          ...cachedSettings,
-          artistKoreanName: DEFAULT_SITE_SETTINGS.artistKoreanName,
-          artistHanjaName: DEFAULT_SITE_SETTINGS.artistHanjaName,
-          artistEnglishName: DEFAULT_SITE_SETTINGS.artistEnglishName,
-          contactEmail: DEFAULT_SITE_SETTINGS.contactEmail,
-          inquiryRecipientEmail: DEFAULT_SITE_SETTINGS.inquiryRecipientEmail,
-          websiteUrl: DEFAULT_SITE_SETTINGS.websiteUrl,
-          instagramUrl: DEFAULT_SITE_SETTINGS.instagramUrl,
-        };
+        return { ...DEFAULT_SITE_SETTINGS, ...JSON.parse(cached) };
       }
     } catch {
       // ignore
@@ -157,7 +137,7 @@ export default function App() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
   // Initial Data Loading:
-  // 1. Read Firestore artworks collection (Primary Source: Firestore artworks collection)
+  // 1. Read Firestore artworks collection (Primary Source: 13 artworks)
   // 2. Read Firestore cv, artistNotes, and siteSettings collections
   // 3. Fallback to existing IndexedDB only if Firestore read fails or is empty
   useEffect(() => {
@@ -188,19 +168,17 @@ export default function App() {
 
         if (!isMounted) return;
 
-        const hasVerifiedCv = hasVerifiedArtistCv(cvList);
-        if (cvList && cvList.length > 0 && hasVerifiedCv) {
+        if (cvList && cvList.length > 0) {
           setCvSections(cvList);
           try {
-            localStorage.setItem('PARK_JINSOO_CV_SECTIONS_V2', JSON.stringify(cvList));
+            localStorage.setItem('PARK_JINSOO_CV_SECTIONS_V1', JSON.stringify(cvList));
           } catch {
             // ignore
           }
         }
-        const hasVerifiedNote = hasVerifiedArtistNote(notesList);
-        if (notesList && notesList.length > 0 && hasVerifiedNote) {
+        if (notesList && notesList.length > 0) {
           const finalNotes = (['A', 'B'] as const).map((key) => {
-            const firestoreNote = key === 'A' ? notesList.find((n) => n.key === key) : undefined;
+            const firestoreNote = notesList.find((n) => n.key === key);
             const defNote = DEFAULT_ARTIST_NOTES.find((d) => d.key === key)!;
 
             if (!firestoreNote) {
@@ -233,7 +211,7 @@ export default function App() {
 
           setArtistNotes(finalNotes);
           try {
-            localStorage.setItem('PARK_JINSOO_ARTIST_NOTES_V3', JSON.stringify(finalNotes));
+            localStorage.setItem('PARK_JINSOO_ARTIST_NOTES_V2', JSON.stringify(finalNotes));
           } catch {
             // ignore
           }
@@ -244,16 +222,13 @@ export default function App() {
               ...DEFAULT_SITE_SETTINGS,
               ...prev,
               ...settingsData,
-              artistKoreanName: DEFAULT_SITE_SETTINGS.artistKoreanName,
-              artistHanjaName: DEFAULT_SITE_SETTINGS.artistHanjaName,
-              artistEnglishName: DEFAULT_SITE_SETTINGS.artistEnglishName,
-              contactEmail: DEFAULT_SITE_SETTINGS.contactEmail,
-              inquiryRecipientEmail: DEFAULT_SITE_SETTINGS.inquiryRecipientEmail,
-              websiteUrl: DEFAULT_SITE_SETTINGS.websiteUrl,
-              instagramUrl: DEFAULT_SITE_SETTINGS.instagramUrl,
+              artistKoreanName: settingsData.artistKoreanName || prev.artistKoreanName || DEFAULT_SITE_SETTINGS.artistKoreanName,
+              artistHanjaName: settingsData.artistHanjaName || prev.artistHanjaName || DEFAULT_SITE_SETTINGS.artistHanjaName,
+              artistEnglishName: settingsData.artistEnglishName || prev.artistEnglishName || DEFAULT_SITE_SETTINGS.artistEnglishName,
+              portfolioStatement: settingsData.portfolioStatement || prev.portfolioStatement || DEFAULT_SITE_SETTINGS.portfolioStatement,
             };
             try {
-              localStorage.setItem('PARK_JINSOO_SITE_SETTINGS_V2', JSON.stringify(merged));
+              localStorage.setItem('PARK_JINSOO_SITE_SETTINGS_V1', JSON.stringify(merged));
             } catch {
               // ignore
             }
@@ -261,26 +236,13 @@ export default function App() {
           });
         }
 
-        // Exclude only positively identified legacy sample records. Do not discard
-        // the entire Firestore collection when a few old sample documents remain:
-        // valid artist records in the same collection must stay visible.
-        const isLegacySampleArtwork = (artwork: any) =>
-          /침묵의 결|공간의 중첩|지평선과 잔상/.test(String(artwork?.title || ''));
-        const verifiedFirestoreList = Array.isArray(firestoreList)
-          ? firestoreList.filter((artwork: any) => !isLegacySampleArtwork(artwork))
-          : [];
-        const removedLegacySampleCount = (firestoreList?.length || 0) - verifiedFirestoreList.length;
-
-        if (verifiedFirestoreList.length > 0) {
-          setArtworks(verifiedFirestoreList);
+        if (firestoreList && firestoreList.length > 0) {
+          setArtworks(firestoreList);
           setIsHydrated(true);
           loadedFromFirestore = true;
-          if (removedLegacySampleCount > 0) {
-            console.warn(`[App] Excluded ${removedLegacySampleCount} identified legacy sample artwork records; retained ${verifiedFirestoreList.length} Firestore artist records.`);
-          }
           console.log(
-            `[App] Successfully loaded ${verifiedFirestoreList.length} artworks from Firestore. First 3:`,
-            verifiedFirestoreList.slice(0, 3)
+            `[App] Successfully loaded ${firestoreList.length} artworks from Firestore. First 3:`,
+            firestoreList.slice(0, 3)
           );
 
           // Log inspection report to server log endpoint (read-only audit)
@@ -289,9 +251,8 @@ export default function App() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               source: 'Firebase Firestore: artworks collection (Primary)',
-              totalCount: verifiedFirestoreList.length,
-              excludedLegacySampleCount: removedLegacySampleCount,
-              artworks: verifiedFirestoreList.slice(0, 5).map(({ id, code, title, canvasSizeCode, material, year, imageUrl }) => ({
+              totalCount: firestoreList.length,
+              artworks: firestoreList.slice(0, 5).map(({ id, code, title, canvasSizeCode, material, year, imageUrl }) => ({
                 id,
                 code,
                 title,
@@ -305,7 +266,7 @@ export default function App() {
 
           return;
         } else {
-          console.warn('[App] No verified Firestore artworks remain after legacy-sample filtering. Checking IndexedDB fallback...');
+          console.warn('[App] Firestore returned 0 artworks. Checking IndexedDB fallback...');
         }
       } catch (err: any) {
         console.error('[App] Failed to load artworks from Firestore. Firebase error:', {
@@ -319,12 +280,9 @@ export default function App() {
         try {
           const stored = await loadArtworksFromIndexedDB();
           if (!isMounted) return;
-          if (stored && stored.length > 0 && !stored.some((a: any) => /침묵의 결|공간의 중첩|지평선과 잔상/.test(String(a?.title || '')))) {
+          if (stored && stored.length > 0) {
             setArtworks(stored);
             console.log(`[App] Fallback: Hydrated ${stored.length} artworks from IndexedDB.`);
-          } else {
-            setArtworks(INITIAL_ARTWORKS);
-            console.log(`[App] Fallback: Loaded ${INITIAL_ARTWORKS.length} verified portfolio artworks.`);
           }
         } catch (idbErr) {
           console.error('[App] IndexedDB fallback load error:', idbErr);
@@ -341,11 +299,10 @@ export default function App() {
     // Real-time synchronization for CV sections from Firestore
     const unsubscribeCV = subscribeFirestoreCV((liveCvList) => {
       if (!isMounted) return;
-      const hasVerifiedCv = hasVerifiedArtistCv(liveCvList);
-      if (liveCvList && liveCvList.length > 0 && hasVerifiedCv) {
+      if (liveCvList && liveCvList.length > 0) {
         setCvSections(liveCvList);
         try {
-          localStorage.setItem('PARK_JINSOO_CV_SECTIONS_V2', JSON.stringify(liveCvList));
+          localStorage.setItem('PARK_JINSOO_CV_SECTIONS_V1', JSON.stringify(liveCvList));
         } catch {
           // ignore
         }
@@ -363,11 +320,10 @@ export default function App() {
     if (portfolioTab === 'CV') {
       getCVSectionsFromFirestore()
         .then((liveCv) => {
-          const hasVerifiedCv = hasVerifiedArtistCv(liveCv);
-          if (liveCv && liveCv.length > 0 && hasVerifiedCv) {
+          if (liveCv && liveCv.length > 0) {
             setCvSections(liveCv);
             try {
-              localStorage.setItem('PARK_JINSOO_CV_SECTIONS_V2', JSON.stringify(liveCv));
+              localStorage.setItem('PARK_JINSOO_CV_SECTIONS_V1', JSON.stringify(liveCv));
             } catch {
               // ignore
             }
@@ -616,7 +572,7 @@ export default function App() {
     setIsExportModalOpen(false);
   };
 
-  const handleReloadFirestoreArtworks = () => {
+  const handleResetToDefault = () => {
     // Preserves existing 13 artworks from Firestore by re-fetching
     getArtworksFromFirestore().then((freshList) => {
       if (freshList && freshList.length > 0) {
@@ -663,7 +619,7 @@ export default function App() {
             {artist.englishName} ({artist.formattedKoHanja}) 포트폴리오 불러오는 중...
           </h3>
           <p className="text-xs text-neutral-400">
-            Firebase Firestore에서 작품 및 포트폴리오 데이터를 불러오고 있습니다.
+            Firebase Firestore에서 13점의 작품 및 포트폴리오 데이터를 불러오고 있습니다.
           </p>
         </div>
       )}
@@ -682,7 +638,7 @@ export default function App() {
               onUpdateSettings={(newSettings) => {
                 setSiteSettings(newSettings);
                 try {
-                  localStorage.setItem('PARK_JINSOO_SITE_SETTINGS_V2', JSON.stringify(newSettings));
+                  localStorage.setItem('PARK_JINSOO_SITE_SETTINGS_V1', JSON.stringify(newSettings));
                 } catch {
                   // ignore
                 }
@@ -711,7 +667,7 @@ export default function App() {
               onUpdateNotes={(newNotes) => {
                 setArtistNotes(newNotes);
                 try {
-                  localStorage.setItem('PARK_JINSOO_ARTIST_NOTES_V3', JSON.stringify(newNotes));
+                  localStorage.setItem('PARK_JINSOO_ARTIST_NOTES_V2', JSON.stringify(newNotes));
                 } catch {
                   // ignore
                 }
@@ -863,7 +819,7 @@ export default function App() {
         onClose={() => setIsExportModalOpen(false)}
         artworks={artworks}
         onImportArtworks={handleImportArtworks}
-        onReloadArtworks={handleReloadFirestoreArtworks}
+        onResetToDefault={handleResetToDefault}
       />
 
       {/* 9. Firebase Admin Auth Modal */}

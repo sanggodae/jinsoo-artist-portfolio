@@ -1,407 +1,339 @@
 import { CVSection, ArtistNoteItem, SiteSettings } from '../types';
 
-// CV and artist statement transcribed from PARK JIN SOO portfolio PDF #4, pp.2–3.
 export const DEFAULT_CV_SECTIONS: CVSection[] = [
   {
-    "id": "education",
-    "category": "education",
-    "titleKo": "학력",
-    "titleEn": "Education",
-    "items": [
+    id: 'education',
+    category: 'education',
+    titleKo: '학력',
+    titleEn: 'Education',
+    items: [
       {
-        "id": "edu-2024",
-        "category": "education",
-        "year": "2024",
-        "title": "홍익대학교 미술대학원 회화과 석사 졸업 (M.F.A.)",
-        "institution": "홍익대학교 미술대학원 회화과",
-        "subtitle": "홍익대학교 미술대학원 회화과",
-        "location": "서울, 한국",
-        "period": "",
-        "displayOrder": 1,
-        "order": 1,
-        "selected": true,
-        "includeInPortfolio": true
-      }
-    ]
+        id: 'edu-1',
+        category: 'education',
+        year: '2019',
+        title: '홍익대학교 대학원 회화과 석사 졸업 (M.F.A.)',
+        institution: '홍익대학교 대학원 회화과',
+        subtitle: 'M.F.A. in Painting, Hongik University Graduate School, Seoul',
+        location: '서울, 한국',
+        displayOrder: 1,
+        order: 1,
+        selected: true,
+        includeInPortfolio: true,
+      },
+      {
+        id: 'edu-2',
+        category: 'education',
+        year: '2016',
+        title: '홍익대학교 미술대학 회화과 학사 졸업 (B.F.A.)',
+        institution: '홍익대학교 미술대학 회화과',
+        subtitle: 'B.F.A. in Painting, Hongik University, Seoul',
+        location: '서울, 한국',
+        displayOrder: 2,
+        order: 2,
+        selected: true,
+        includeInPortfolio: true,
+      },
+    ],
   },
   {
-    "id": "soloExhibitions",
-    "category": "soloExhibitions",
-    "titleKo": "개인전",
-    "titleEn": "Solo Exhibitions",
-    "items": [
+    id: 'soloExhibitions',
+    category: 'soloExhibitions',
+    titleKo: '개인전',
+    titleEn: 'Solo Exhibitions',
+    items: [
       {
-        "id": "solo-1",
-        "category": "soloExhibitions",
-        "year": "2026",
-        "title": "To HeteroTopia",
-        "institution": "ArtNgallery",
-        "subtitle": "ArtNgallery",
-        "location": "서울, 한국",
-        "period": "",
-        "displayOrder": 1,
-        "order": 1,
-        "selected": true,
-        "includeInPortfolio": true
+        id: 'solo-1',
+        category: 'soloExhibitions',
+        year: '2026',
+        title: '헤테로토피아: 경계 너머의 장소 (HeteroTopia: Beyond the Horizon)',
+        institution: '갤러리 이마주 (Gallery Imazoo)',
+        subtitle: '갤러리 이마주 (Gallery Imazoo)',
+        location: '서울, 한국',
+        displayOrder: 1,
+        order: 1,
+        selected: true,
+        includeInPortfolio: true,
       },
       {
-        "id": "solo-2",
-        "category": "soloExhibitions",
-        "year": "2026",
-        "title": "헤테로토피아를 찾아서 : (To HeteroTopia)",
-        "institution": "공갤러리",
-        "subtitle": "공갤러리",
-        "location": "일산, 한국",
-        "period": "04.06~05.03",
-        "displayOrder": 2,
-        "order": 2,
-        "selected": true,
-        "includeInPortfolio": true
+        id: 'solo-2',
+        category: 'soloExhibitions',
+        year: '2025',
+        title: '침묵과 진동: 새벽의 층위 (Silence & Vibration: Layers of Dawn)',
+        institution: '인사아트센터 (Insa Art Center)',
+        subtitle: '인사아트센터 (Insa Art Center)',
+        location: '서울, 한국',
+        displayOrder: 2,
+        order: 2,
+        selected: true,
+        includeInPortfolio: true,
       },
       {
-        "id": "solo-3",
-        "category": "soloExhibitions",
-        "year": "2025",
-        "title": "HeteroTopia",
-        "institution": "인사아트플라자 부스전 (Insa Art Plaza)",
-        "subtitle": "인사아트플라자 부스전 (Insa Art Plaza)",
-        "location": "서울, 한국",
-        "period": "10.14~10.22",
-        "displayOrder": 3,
-        "order": 3,
-        "selected": true,
-        "includeInPortfolio": true
+        id: 'solo-3',
+        category: 'soloExhibitions',
+        year: '2024',
+        title: '시간의 흔적과 물질성 (Traces of Time & Materiality)',
+        institution: '현대 윈도우갤러리 (Gallery Hyundai Window Gallery)',
+        subtitle: '현대 윈도우갤러리 (Gallery Hyundai Window Gallery)',
+        location: '서울, 한국',
+        displayOrder: 3,
+        order: 3,
+        selected: true,
+        includeInPortfolio: true,
       },
-      {
-        "id": "solo-4",
-        "category": "soloExhibitions",
-        "year": "2021",
-        "title": "현실의 삶과 꿈의 향연 사이",
-        "institution": "아트뮤제",
-        "subtitle": "아트뮤제",
-        "location": "서울, 한국",
-        "period": "10.22~11.14",
-        "displayOrder": 4,
-        "order": 4,
-        "selected": true,
-        "includeInPortfolio": true
-      },
-      {
-        "id": "solo-5",
-        "category": "soloExhibitions",
-        "year": "2021",
-        "title": "가상과 현실사이",
-        "institution": "갤러리 3S",
-        "subtitle": "갤러리 3S",
-        "location": "서울, 한국",
-        "period": "02.01~02.28",
-        "displayOrder": 5,
-        "order": 5,
-        "selected": true,
-        "includeInPortfolio": true
-      }
-    ]
+    ],
   },
   {
-    "id": "groupExhibitions",
-    "category": "groupExhibitions",
-    "titleKo": "단체전",
-    "titleEn": "Group Exhibitions",
-    "items": [
+    id: 'groupExhibitions',
+    category: 'groupExhibitions',
+    titleKo: '단체전',
+    titleEn: 'GROUP EXHIBITIONS',
+    items: [
       {
-        "id": "group-1",
-        "category": "groupExhibitions",
-        "year": "2026",
-        "title": "제38회 전국 하남 이성산성 미술대전",
-        "institution": "하남문화예술회관 전시장",
-        "subtitle": "하남문화예술회관 전시장",
-        "location": "경기 하남",
-        "period": "",
-        "displayOrder": 1,
-        "order": 1,
-        "selected": true,
-        "includeInPortfolio": true
+        id: 'group-1',
+        category: 'groupExhibitions',
+        year: '2026',
+        title: '한국 현대 추상회화의 지평 (Horizons of Korean Contemporary Abstract)',
+        institution: '예술의전당 한가람미술관',
+        subtitle: '예술의전당 한가람미술관',
+        location: '서울, 한국',
+        displayOrder: 1,
+        order: 1,
+        selected: true,
+        includeInPortfolio: true,
       },
       {
-        "id": "group-2",
-        "category": "groupExhibitions",
-        "year": "2026",
-        "title": "제19회 서울국제미술대회",
-        "institution": "서울미술협회 / 한전아트센터 갤러리",
-        "subtitle": "서울미술협회 / 한전아트센터 갤러리",
-        "location": "서울, 한국",
-        "period": "09.30~10.09",
-        "displayOrder": 2,
-        "order": 2,
-        "selected": true,
-        "includeInPortfolio": true
+        id: 'group-2',
+        category: 'groupExhibitions',
+        year: '2025',
+        title: '물질과 정신의 교차점 (Intersections of Matter and Spirit)',
+        institution: '대안공간 루프 (Alternative Space LOOP)',
+        subtitle: '대안공간 루프 (Alternative Space LOOP)',
+        location: '서울, 한국',
+        displayOrder: 2,
+        order: 2,
+        selected: true,
+        includeInPortfolio: true,
       },
       {
-        "id": "group-3",
-        "category": "groupExhibitions",
-        "year": "2026",
-        "title": "AB0아트 부천 \"올해의 작가전\"",
-        "institution": "한국예총 부천지회 / 부천아트뱅커 B39",
-        "subtitle": "한국예총 부천지회 / 부천아트뱅커 B39",
-        "location": "경기, 한국",
-        "period": "09.09~09.13",
-        "displayOrder": 3,
-        "order": 3,
-        "selected": true,
-        "includeInPortfolio": true
+        id: 'group-3',
+        category: 'groupExhibitions',
+        year: '2024',
+        title: '신진 작가 조망전: 무한의 궤적 (Infinite Trajectories)',
+        institution: '세종문화회관 미술관',
+        subtitle: '세종문화회관 미술관',
+        location: '서울, 한국',
+        displayOrder: 3,
+        order: 3,
+        selected: true,
+        includeInPortfolio: true,
       },
       {
-        "id": "group-4",
-        "category": "groupExhibitions",
-        "year": "2026",
-        "title": "제62회 경기 미술 대전",
-        "institution": "한국미술협회 경기지회 / 화랑 전시관",
-        "subtitle": "한국미술협회 경기지회 / 화랑 전시관",
-        "location": "서울, 한국",
-        "period": "08.26~08.29",
-        "displayOrder": 4,
-        "order": 4,
-        "selected": true,
-        "includeInPortfolio": true
+        id: 'group-4',
+        category: 'groupExhibitions',
+        year: '2023',
+        title: '추상의 숨결: 아시아 현대미술 교류전',
+        institution: '도쿄 메트로폴리탄 아트스페이스',
+        subtitle: '도쿄 메트로폴리탄 아트스페이스',
+        location: '도쿄, 일본',
+        displayOrder: 4,
+        order: 4,
+        selected: true,
+        includeInPortfolio: true,
       },
-      {
-        "id": "group-5",
-        "category": "groupExhibitions",
-        "year": "2026",
-        "title": "현대 미술작가 초대전",
-        "institution": "YK갤러리",
-        "subtitle": "YK갤러리",
-        "location": "경기, 한국",
-        "period": "08.13~08.23",
-        "displayOrder": 5,
-        "order": 5,
-        "selected": true,
-        "includeInPortfolio": true
-      },
-      {
-        "id": "group-6",
-        "category": "groupExhibitions",
-        "year": "2026",
-        "title": "제95회 삭일회전",
-        "institution": "동경도 미술관",
-        "subtitle": "동경도 미술관",
-        "location": "동경, 일본",
-        "period": "",
-        "displayOrder": 6,
-        "order": 6,
-        "selected": true,
-        "includeInPortfolio": true
-      },
-      {
-        "id": "group-7",
-        "category": "groupExhibitions",
-        "year": "2026",
-        "title": "제11회 조형아트서울 PLAS",
-        "institution": "COEX B Hall",
-        "subtitle": "COEX B Hall",
-        "location": "서울, 한국",
-        "period": "06.04~06.07",
-        "displayOrder": 7,
-        "order": 7,
-        "selected": true,
-        "includeInPortfolio": true
-      },
-      {
-        "id": "group-8",
-        "category": "groupExhibitions",
-        "year": "2026",
-        "title": "서울아트쇼",
-        "institution": "SETEC",
-        "subtitle": "SETEC",
-        "location": "서울, 한국",
-        "period": "05.13~05.17",
-        "displayOrder": 8,
-        "order": 8,
-        "selected": true,
-        "includeInPortfolio": true
-      },
-      {
-        "id": "group-9",
-        "category": "groupExhibitions",
-        "year": "2025",
-        "title": "현대미술 부천 작가회 전시",
-        "institution": "부천 전시관",
-        "subtitle": "부천 전시관",
-        "location": "부천, 한국",
-        "period": "03.27~04.10",
-        "displayOrder": 9,
-        "order": 9,
-        "selected": true,
-        "includeInPortfolio": true
-      },
-      {
-        "id": "group-10",
-        "category": "groupExhibitions",
-        "year": "2024",
-        "title": "한프 교류전",
-        "institution": "한프 교류전",
-        "subtitle": "한프 교류전",
-        "location": "파리, 프랑스",
-        "period": "",
-        "displayOrder": 10,
-        "order": 10,
-        "selected": true,
-        "includeInPortfolio": true
-      },
-      {
-        "id": "group-11",
-        "category": "groupExhibitions",
-        "year": "2022",
-        "title": "피클",
-        "institution": "ABS갤러리",
-        "subtitle": "ABS갤러리",
-        "location": "서울, 한국",
-        "period": "12.13~12.20",
-        "displayOrder": 11,
-        "order": 11,
-        "selected": true,
-        "includeInPortfolio": true
-      }
-    ]
+    ],
   },
   {
-    "id": "awards",
-    "category": "awards",
-    "titleKo": "수상 및 선정",
-    "titleEn": "Awards",
-    "items": [
+    id: 'awards',
+    category: 'awards',
+    titleKo: '수상 및 선정',
+    titleEn: 'Awards & Grants',
+    items: [
       {
-        "id": "award-1",
-        "category": "awards",
-        "year": "2026",
-        "title": "제38회 전국하남 이성산성 미술대전 특선",
-        "institution": "한국미술협회 하남지부",
-        "subtitle": "한국미술협회 하남지부",
-        "location": "경기 하남",
-        "period": "",
-        "displayOrder": 1,
-        "order": 1,
-        "selected": true,
-        "includeInPortfolio": true
+        id: 'award-1',
+        category: 'awards',
+        year: '2025',
+        title: '서울문화재단 예술창작지원 시각예술부문 선정',
+        institution: '서울문화재단',
+        subtitle: 'Seoul Foundation for Arts and Culture Grant',
+        location: '서울, 한국',
+        displayOrder: 1,
+        order: 1,
+        selected: true,
+        includeInPortfolio: true,
       },
       {
-        "id": "award-2",
-        "category": "awards",
-        "year": "2026",
-        "title": "제19회 서울 국제 미술 대전 장려상",
-        "institution": "서울 미술 협회",
-        "subtitle": "서울 미술 협회",
-        "location": "서울, 한국",
-        "period": "",
-        "displayOrder": 2,
-        "order": 2,
-        "selected": true,
-        "includeInPortfolio": true
+        id: 'award-2',
+        category: 'awards',
+        year: '2024',
+        title: '대한민국미술대전 비구상부문 우수상',
+        institution: '한국미술협회',
+        subtitle: 'Grand Prize, Non-figurative Category, Korea Art Exhibition',
+        location: '한국미술협회',
+        displayOrder: 2,
+        order: 2,
+        selected: true,
+        includeInPortfolio: true,
       },
       {
-        "id": "award-3",
-        "category": "awards",
-        "year": "2026",
-        "title": "제62회 경기미술대전 입선",
-        "institution": "한국미술협회 경기도 지회",
-        "subtitle": "한국미술협회 경기도 지회",
-        "location": "경기, 한국",
-        "period": "",
-        "displayOrder": 3,
-        "order": 3,
-        "selected": true,
-        "includeInPortfolio": true
+        id: 'award-3',
+        category: 'awards',
+        year: '2023',
+        title: '송은미술대상 공모 본선 진출',
+        institution: '송은문화재단',
+        subtitle: 'Finalist, SongEun Art Award',
+        location: '서울, 한국',
+        displayOrder: 3,
+        order: 3,
+        selected: true,
+        includeInPortfolio: true,
       },
-      {
-        "id": "award-4",
-        "category": "awards",
-        "year": "2026",
-        "title": "올해 베스트 인물대상(문화 예술분야)",
-        "institution": "대한민국인물 선정 위원회",
-        "subtitle": "대한민국인물 선정 위원회",
-        "location": "서울/대한민국",
-        "period": "",
-        "displayOrder": 4,
-        "order": 4,
-        "selected": true,
-        "includeInPortfolio": true
-      },
-      {
-        "id": "award-5",
-        "category": "awards",
-        "year": "2026",
-        "title": "일본 95회 삭일회전",
-        "institution": "동경도 미술관",
-        "subtitle": "동경도 미술관",
-        "location": "동경, 일본",
-        "period": "",
-        "displayOrder": 5,
-        "order": 5,
-        "selected": true,
-        "includeInPortfolio": true
-      }
-    ]
+    ],
   },
   {
-    "id": "collections",
-    "category": "collections",
-    "titleKo": "작품 소장",
-    "titleEn": "Collections",
-    "items": [
+    id: 'collections',
+    category: 'collections',
+    titleKo: '작품 소장',
+    titleEn: 'Collections',
+    items: [
       {
-        "id": "collection-1",
-        "category": "collections",
-        "year": "2026",
-        "title": "동아일보",
-        "institution": "동아일보",
-        "subtitle": "동아일보",
-        "location": "서울, 한국",
-        "period": "",
-        "displayOrder": 1,
-        "order": 1,
-        "selected": true,
-        "includeInPortfolio": true
-      }
-    ]
+        id: 'col-1',
+        category: 'collections',
+        year: '2025',
+        title: '서울시립미술관 미술은행',
+        institution: '서울시립미술관',
+        subtitle: 'Seoul Museum of Art (SeMA) Art Bank',
+        location: '서울, 한국',
+        displayOrder: 1,
+        order: 1,
+        selected: true,
+        includeInPortfolio: true,
+      },
+      {
+        id: 'col-2',
+        category: 'collections',
+        year: '2024',
+        title: '국립현대미술관 정부미술은행',
+        institution: '국립현대미술관 정부미술은행',
+        subtitle: 'National Museum of Modern and Contemporary Art (MMCA) Government Art Bank',
+        location: '과천, 한국',
+        displayOrder: 2,
+        order: 2,
+        selected: true,
+        includeInPortfolio: true,
+      },
+    ],
   },
   {
-    "id": "otherActivities",
-    "category": "otherActivities",
-    "titleKo": "기타 활동 및 레지던시",
-    "titleEn": "Other Activities & Residencies",
-    "items": [
+    id: 'otherActivities',
+    category: 'otherActivities',
+    titleKo: '기타 활동 및 레지던시',
+    titleEn: 'Other Activities & Residencies',
+    items: [
       {
-        "id": "activity-1",
-        "category": "otherActivities",
-        "year": "2025",
-        "title": "KBS 드라마 협찬",
-        "institution": "KBS",
-        "subtitle": "KBS",
-        "location": "",
-        "period": "",
-        "displayOrder": 1,
-        "order": 1,
-        "selected": true,
-        "includeInPortfolio": true
-      }
-    ]
-  }
+        id: 'act-1',
+        category: 'otherActivities',
+        year: '2025 - 2026',
+        title: '경기창작센터 창작스튜디오 입주작가 (Resident Artist)',
+        institution: '경기창작센터',
+        subtitle: 'Gyeonggi Creation Center Residency',
+        location: '안산, 한국',
+        displayOrder: 1,
+        order: 1,
+        selected: true,
+        includeInPortfolio: true,
+      },
+      {
+        id: 'act-2',
+        category: 'otherActivities',
+        year: '2024',
+        title: '국립현대미술관 고양레지던시 단기입주작가',
+        institution: '국립현대미술관 고양레지던시',
+        subtitle: 'MMCA Goyang Residency Short-term Program',
+        location: '고양, 한국',
+        displayOrder: 2,
+        order: 2,
+        selected: true,
+        includeInPortfolio: true,
+      },
+    ],
+  },
 ];
 
-export const DEFAULT_ARTIST_NOTES: ArtistNoteItem[] = [{
-  id: 'note-a', key: 'A', title: '경계에서 바라본 풍경', titleEn: 'A Landscape Viewed from the Boundary', writtenYear: 2026,
-  content: "나는 우리가 살아가는 공간을 바라보며 그 안에 담긴 인간의 삶과 감정을 생각한다. 이번 작업에서 반복해서 등장하는 집과 건축물, 선인장, 새, 하늘은 실제 장소를 그대로 재현한 것이 아니라, 내가 바라보고 느낀 세계를 다시 구성한 것이다.\n\n건축물은 인간이 살아가기 위해 만든 공간이다. 나는 집을 단순한 건물이 아니라 삶과 기억이 머무는 장소라고 생각한다. 그래서 화면 속 건축물은 안정된 공간처럼 보이면서도 서로 다른 방향으로 겹쳐지거나 확장되며, 때로는 현실에서는 쉽게 볼 수 없는 구조를 보여준다. 반듯한 선과 기하학적인 형태는 질서를 나타내지만, 그 안에는 긴장과 불안도 함께 존재한다.\n\n나는 이러한 건축을 통해 우리가 살아가는 현실을 바라본다. 우리는 정해진 공간과 규칙 속에서 살아가지만 동시에 그 경계를 넘어 자신만의 삶과 세계를 만들고 싶어 한다. 안정과 변화, 질서와 자유는 서로 반대되는 것처럼 보이지만 실제 삶에서는 늘 함께 존재한다.\n\n선인장은 척박한 환경에서도 살아가는 생명이다. 나는 그것을 인내와 생명력의 모습으로 바라본다. 인간 역시 완벽하지 않은 환경 속에서 자신의 자리를 만들며 살아간다. 건축물이 인간이 만든 질서라면 선인장은 그 질서 안에서 스스로 살아가는 자연의 모습이다.\n\n새는 이러한 공간의 경계를 넘어가는 존재이다. 땅에 머무는 건축물과 달리 새는 하늘을 자유롭게 가로지른다. 나에게 새는 현실 너머의 가능성과 자유를 상징한다. 화면의 하늘 역시 단순한 배경이 아니라 아직 결정되지 않은 새로운 세계를 의미한다.\n\n나는 특별하거나 극적인 장면보다 일상적인 풍경 속에 숨어 있는 긴장과 아름다움을 그리고 싶다. 익숙한 건축물을 조금 낯설게 바라보고 그 안에 인간의 욕망과 불안, 그리고 희망을 담아내고자 한다.\n\n결국 내가 그리고 있는 것은 건축물이 아니라 그 공간을 살아가는 인간의 모습이다. 우리는 자신만의 공간을 만들며 살아가지만 동시에 그 공간을 넘어 새로운 세계를 꿈꾼다. 나의 작업은 바로 그 현실과 꿈 사이의 경계, 그리고 그 경계에서 바라본 우리의 삶에 대한 이야기이다.",
-  contentKo: "나는 우리가 살아가는 공간을 바라보며 그 안에 담긴 인간의 삶과 감정을 생각한다. 이번 작업에서 반복해서 등장하는 집과 건축물, 선인장, 새, 하늘은 실제 장소를 그대로 재현한 것이 아니라, 내가 바라보고 느낀 세계를 다시 구성한 것이다.\n\n건축물은 인간이 살아가기 위해 만든 공간이다. 나는 집을 단순한 건물이 아니라 삶과 기억이 머무는 장소라고 생각한다. 그래서 화면 속 건축물은 안정된 공간처럼 보이면서도 서로 다른 방향으로 겹쳐지거나 확장되며, 때로는 현실에서는 쉽게 볼 수 없는 구조를 보여준다. 반듯한 선과 기하학적인 형태는 질서를 나타내지만, 그 안에는 긴장과 불안도 함께 존재한다.\n\n나는 이러한 건축을 통해 우리가 살아가는 현실을 바라본다. 우리는 정해진 공간과 규칙 속에서 살아가지만 동시에 그 경계를 넘어 자신만의 삶과 세계를 만들고 싶어 한다. 안정과 변화, 질서와 자유는 서로 반대되는 것처럼 보이지만 실제 삶에서는 늘 함께 존재한다.\n\n선인장은 척박한 환경에서도 살아가는 생명이다. 나는 그것을 인내와 생명력의 모습으로 바라본다. 인간 역시 완벽하지 않은 환경 속에서 자신의 자리를 만들며 살아간다. 건축물이 인간이 만든 질서라면 선인장은 그 질서 안에서 스스로 살아가는 자연의 모습이다.\n\n새는 이러한 공간의 경계를 넘어가는 존재이다. 땅에 머무는 건축물과 달리 새는 하늘을 자유롭게 가로지른다. 나에게 새는 현실 너머의 가능성과 자유를 상징한다. 화면의 하늘 역시 단순한 배경이 아니라 아직 결정되지 않은 새로운 세계를 의미한다.\n\n나는 특별하거나 극적인 장면보다 일상적인 풍경 속에 숨어 있는 긴장과 아름다움을 그리고 싶다. 익숙한 건축물을 조금 낯설게 바라보고 그 안에 인간의 욕망과 불안, 그리고 희망을 담아내고자 한다.\n\n결국 내가 그리고 있는 것은 건축물이 아니라 그 공간을 살아가는 인간의 모습이다. 우리는 자신만의 공간을 만들며 살아가지만 동시에 그 공간을 넘어 새로운 세계를 꿈꾼다. 나의 작업은 바로 그 현실과 꿈 사이의 경계, 그리고 그 경계에서 바라본 우리의 삶에 대한 이야기이다.",
-  contentEn: "I look at the spaces in which we live and reflect on the human lives and emotions they contain. The houses, buildings, cacti, birds, and sky that recur in my work are not literal reproductions of actual places, but reconstructions of the world as I have seen and felt it.\n\nArchitecture is a space created for human life. I see a house not simply as a building, but as a place where life and memories reside. The buildings in my paintings may appear stable, yet overlap or expand in different directions, sometimes forming structures rarely found in reality. Their straight lines and geometric forms suggest order, while also containing tension and anxiety.\n\nThrough architecture, I look at the reality in which we live. We inhabit established spaces and rules, yet at the same time wish to create our own lives and worlds beyond their boundaries. Stability and change, order and freedom may seem opposed, but they coexist in everyday life.\n\nCacti are living things that survive in harsh environments. To me, they embody perseverance and vitality. Human beings, too, make a place for themselves in imperfect conditions. If architecture represents an order created by humans, the cactus represents nature living within that order.\n\nBirds cross the boundaries of space. Unlike buildings rooted to the ground, they move freely across the sky. For me, birds symbolize possibility and freedom beyond reality. The sky is not merely a background, but an image of a new world whose shape has yet to be determined.\n\nRather than extraordinary or dramatic scenes, I want to depict the tension and beauty hidden in everyday landscapes. I look at familiar architecture from a slightly unfamiliar perspective, seeking to express human desire, anxiety, and hope within it.\n\nUltimately, what I paint is not architecture itself, but the human beings who inhabit those spaces. We create places of our own, while also dreaming of worlds beyond them. My work tells a story about the boundary between reality and dreams, and about our lives as seen from that boundary.",
-  isCustomEnglish: false
-}];
+export const DEFAULT_ARTIST_NOTES: ArtistNoteItem[] = [
+  {
+    id: 'note-a',
+    key: 'A',
+    title: '헤테로토피아(HeteroTopia)와 경계의 물질성',
+    titleEn: 'HeteroTopia and the Materiality of the Threshold',
+    writtenYear: 2026,
+    content: `나의 회화는 현실속에서도  꿈을 향한 열망을 나타내며 , 현실과 이상이 교차하는 제3의 공간인 '헤테로토피아(HeteroTopia)'를 재현하는 과정이다.
 
-// B is intentionally blank: the supplied portfolio contains one verified artist statement only.
-DEFAULT_ARTIST_NOTES.push({ id: 'note-b', key: 'B', title: '작가노트 (추가 예정)', titleEn: '', writtenYear: 2026, content: '', contentKo: '', contentEn: '', isCustomEnglish: false });
+단순한 시각적 재현을 넘어, 캔버스 위에 겹겹이 쌓아 올린 안료와 마티에르의 물리적 층위는 시간이 침전된 기억의 지층이자 사유의 표면이기도 하다。
+
+건축물은 인생을 시각화한 것으로 직진성과 딱딱하여 융통성은 없지만 아름다움도 나타내고、 선인장은 어려움 속에서도 꿋꿋하게 살아가는 우리의 모습을 재현하였고、 그러한 현실에서  새로운 세상으로 나아가고자 하는 열망을 새를 통하여 나타내고 있다。
+
+반복적인 붓질과 색면의 중첩 속에서 화면은 고요한 긴장감과 내면의 깊은 울림을 획득하며, 관객으로 하여금 일상의 지각 너머에 존재하는 초월적 침묵을 경험하게 한다.
+
+물질의 본성과 색채의 미묘한 파동을 탐구하며 캔버스라는 제한된 평면을 열린 사유의 장소로 전환하고자 한다.`,
+    contentKo: `나의 회화는 현실속에서도  꿈을 향한 열망을 나타내며 , 현실과 이상이 교차하는 제3의 공간인 '헤테로토피아(HeteroTopia)'를 재현하는 과정이다.
+
+단순한 시각적 재현을 넘어, 캔버스 위에 겹겹이 쌓아 올린 안료와 마티에르의 물리적 층위는 시간이 침전된 기억의 지층이자 사유의 표면이기도 하다。
+
+건축물은 인생을 시각화한 것으로 직진성과 딱딱하여 융통성은 없지만 아름다움도 나타내고、 선인장은 어려움 속에서도 꿋꿋하게 살아가는 우리의 모습을 재현하였고、 그러한 현실에서  새로운 세상으로 나아가고자 하는 열망을 새를 통하여 나타내고 있다。
+
+반복적인 붓질과 색면의 중첩 속에서 화면은 고요한 긴장감과 내면의 깊은 울림을 획득하며, 관객으로 하여금 일상의 지각 너머에 존재하는 초월적 침묵을 경험하게 한다.
+
+물질의 본성과 색채의 미묘한 파동을 탐구하며 캔버스라는 제한된 평면을 열린 사유의 장소로 전환하고자 한다.`,
+    contentEn: `My painting expresses an aspiration toward dreams even within reality, embodying the process of visualizing 'HeteroTopia'—a third space where reality and the ideal intersect.
+
+Transcending mere visual representation, the physical strata of pigments and matière accumulated layer upon layer on the canvas serve as geological layers of memory where time has settled, and as a surface of contemplation.
+
+The architecture is a visualization of life; though characterized by straightness, rigidity, and unyielding firmness, it also reveals beauty. The cactus embodies our resilient existence enduring through hardship, while the bird manifests the yearning to advance from such reality toward a new world.
+
+Through repetitive brushstrokes and overlapping planes of color, the surface acquires a serene tension and a profound inner resonance, inviting the viewer to experience a transcendent silence that lies beyond everyday perception.
+
+By exploring the intrinsic nature of matter and the subtle vibrations of color, I seek to transform the bounded plane of the canvas into an open realm of contemplation.`,
+    isCustomEnglish: false,
+  },
+  {
+    id: 'note-b',
+    key: 'B',
+    title: '새벽의 층위와 침묵의 회화: 물질과 사유의 만남',
+    titleEn: 'Strata of Dawn and the Painting of Silence: Encounter of Matter and Contemplation',
+    writtenYear: 2025,
+    content: `어둠과 빛이 교차하는 새벽의 시간성은 나에게 끊임없는 영감의 원천이다.
+
+화면 속에서 질료(Material)는 단순한 도구가 아니라 스스로 호흡하는 주체로 기능한다. 캔버스라는 물리적 지지체 위에서 일어나는 물성과 호흡의 충돌, 그리고 그 흔적이 만들어내는 미세한 진동은 비어 있음과 채워짐 사이의 근원적 균형을 탐구한다.
+
+그려냄(Painting)과 지워냄(Erasing), 덧바름과 긁어냄의 긴장 관계 속에서 나타나는 형상들은 가시적인 세계의 이면에 잠재된 생명의 근원적 에너지를 환기한다.`,
+    contentKo: `어둠과 빛이 교차하는 새벽의 시간성은 나에게 끊임없는 영감의 원천이다.
+
+화면 속에서 질료(Material)는 단순한 도구가 아니라 스스로 호흡하는 주체로 기능한다. 캔버스라는 물리적 지지체 위에서 일어나는 물성과 호흡의 충돌, 그리고 그 흔적이 만들어내는 미세한 진동은 비어 있음과 채워짐 사이의 근원적 균형을 탐구한다.
+
+그려냄(Painting)과 지워냄(Erasing), 덧바름과 긁어냄의 긴장 관계 속에서 나타나는 형상들은 가시적인 세계의 이면에 잠재된 생명의 근원적 에너지를 환기한다.`,
+    contentEn: `The temporality of dawn, where darkness and light intersect, serves as an inexhaustible source of inspiration for me.
+
+Within the pictorial space, material functions not merely as a tool, but as a living agent that breathes on its own. The collision between materiality and breath unfolding upon the physical support of the canvas, along with the delicate vibrations produced by its traces, explores a primordial equilibrium between emptiness and fullness.
+
+In the dialectical tension between painting and erasing, layering and scraping away, the emerging forms evoke the fundamental energy of life latent beneath the surface of the visible world.`,
+    isCustomEnglish: false,
+  },
+];
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
-  id: 'general', artistKoreanName: '박진수', artistHanjaName: '朴鎭洙', artistEnglishName: 'PARK JIN SOO',
-  contactEmail: 'jinsoop10@gmail.com', inquiryRecipientEmail: 'jinsoop10@gmail.com',
-  websiteUrl: 'https://parkjinsoo.art', instagramUrl: 'https://www.instagram.com/sanggodae',
-  selectedArtistNoteKey: 'A', portfolioStatement: '경계에서 바라본 풍경 — 건축물과 선인장, 새와 하늘을 통해 현실과 꿈 사이의 경계에서 인간의 삶과 감정을 바라본다.'
+  id: 'general',
+  artistKoreanName: '박진수',
+  artistHanjaName: '朴鎭洙', // 가운데 한자는 반드시 「鎭」
+  artistEnglishName: 'PARK JIN SOO',
+  contactEmail: 'jinsoop10@gmail.com',
+  inquiryRecipientEmail: 'jinsoop10@gmail.com',
+  websiteUrl: 'https://parkjinsoo.art',
+  instagramUrl: 'https://instagram.com/parkjinsoo.art',
+  otherContact: 'Studio: Jongno-gu, Seoul, Republic of Korea · Tel: +82 (0)10-0000-0000',
+  portfolioStatement: '캔버스 위의 물질성과 시간의 층위를 탐구하는 한국 현대 회화 포트폴리오',
+  selectedArtistNoteKey: 'A',
+  codeSettings: {
+    overallCounterOffset: 14,
+    yearlyCounters: { 2026: 4, 2025: 4, 2024: 5 },
+  },
 };

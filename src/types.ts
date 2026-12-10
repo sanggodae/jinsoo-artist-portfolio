@@ -108,7 +108,7 @@ export interface ArtistNoteItem {
 }
 
 export interface ArtworkCodeSettings {
-  overallCounterOffset: number; // next overall sequence after the current portfolio (041)
+  overallCounterOffset: number; // e.g. 14
   yearlyCounters: Record<number, number>; // e.g. { 2026: 5, 2025: 5, 2024: 5 }
 }
 

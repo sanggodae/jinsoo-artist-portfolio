@@ -78,7 +78,7 @@ export const MigrationProgressView: React.FC<MigrationProgressViewProps> = ({
           Firebase 이전 완료
           성공: X점
           실패: Y점
-          전체 작품 수는 실제 이전 대상 배열에서 동적으로 표시
+          전체: 13점
       */}
       {completedCount + failedCount === displayTotal && displayTotal > 0 && !isExecuting && (
         <div id="migration-progress-final-summary" className="p-3.5 bg-neutral-900 text-white rounded-md font-mono text-xs space-y-2 shadow-xs">

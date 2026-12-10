@@ -6,7 +6,6 @@ import {
   setDoc,
   deleteDoc,
   query,
-  where,
   orderBy,
   onSnapshot,
 } from 'firebase/firestore';
@@ -707,18 +706,12 @@ export async function testSmallFirestoreConnection(): Promise<FirestoreConnectio
 /**
  * Fetches board posts from Firestore 'boardPosts' collection.
  * If visitor, returns only published posts. If admin, returns all (pending, published, rejected).
- * If Firestore collection is empty or unavailable, returns DEFAULT_BOARD_POSTS as fallback (currently empty; no sample posts are seeded).
+ * If Firestore collection is empty, seeds/returns DEFAULT_BOARD_POSTS for initial exhibition.
  */
 export async function fetchBoardPostsFromFirestore(isAdminUser: boolean = false): Promise<BoardPost[]> {
   try {
     const dbInstance = getFirebaseFirestore();
-    const boardPostsRef = collection(dbInstance, COLLECTIONS.BOARD_POSTS);
-    // Firestore rules require visitor queries to constrain results to published posts.
-    // Admins retain the full collection view for moderation.
-    const postsQuery = isAdminUser
-      ? boardPostsRef
-      : query(boardPostsRef, where('status', '==', 'published'));
-    const snap = await getDocs(postsQuery);
+    const snap = await getDocs(collection(dbInstance, COLLECTIONS.BOARD_POSTS));
     
     if (snap.empty) {
       return DEFAULT_BOARD_POSTS;

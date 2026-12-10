@@ -63,7 +63,7 @@ export const CoverView: React.FC<CoverViewProps> = ({
         onUpdateSettings(updatedSettings);
       }
       try {
-        localStorage.setItem('PARK_JINSOO_SITE_SETTINGS_V2', JSON.stringify(updatedSettings));
+        localStorage.setItem('PARK_JINSOO_SITE_SETTINGS_V1', JSON.stringify(updatedSettings));
       } catch {
         // ignore
       }
