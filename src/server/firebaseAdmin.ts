@@ -58,6 +58,11 @@ export function getAdminAuth(): Auth {
   return getAuth(getFirebaseAdmin());
 }
 
+// Keep Admin SDK on the same named Firestore database used by the browser client.
+// The default database is a different database and must not be selected implicitly.
+export const FIRESTORE_DATABASE_ID =
+  'ai-studio-artworkmanagemen-3dc860c2-f0d3-49b5-8f1b-ae981ebb9a15';
+
 export function getAdminFirestore(): Firestore {
-  return getFirestore(getFirebaseAdmin());
+  return getFirestore(getFirebaseAdmin(), FIRESTORE_DATABASE_ID);
 }

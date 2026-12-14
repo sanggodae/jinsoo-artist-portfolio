@@ -4,6 +4,9 @@ import { formatMaterialOnCanvas, formatCanvasDimensions } from '../../utils/form
 import { getArtistProfile } from '../../utils/artistProfile';
 import { DEFAULT_ARTIST_NOTES } from '../../data/defaultPortfolioData';
 import { sortCVItems } from './CVView';
+import { getArtworkPrice } from '../../utils/pricing';
+import { ArtworkImage } from '../ArtworkImage';
+import { StorageImage } from '../common/StorageImage';
 
 interface SubmissionPortfolioSheetProps {
   submission: Submission;
@@ -105,19 +108,11 @@ export const SubmissionPortfolioSheet: React.FC<SubmissionPortfolioSheetProps> =
         (sec.id === 'otherActivities' && (s.id === 'activities' || s.category === 'activities'))
     );
     const allItems = foundSec?.items || [];
-    const filtered = allItems
-      .filter((item) => {
-        // Exclude only if explicitly unselected in cvSections (selected === false)
-        if (item.selected === false || item.includeInPortfolio === false) {
-          return false;
-        }
-        // If selectedCvIds has entries, include if it is in selectedCvIds
-        // OR if the item is active in the latest Firestore cvSections (handles newly added items)
-        if (selectedCvIdSet.size > 0) {
-          return selectedCvIdSet.has(item.id) || item.selected === true;
-        }
-        return true;
-      })
+    // Submission CV selection is authoritative. Do not fall back to the
+    // site's general CV defaults (item.selected / includeInPortfolio), because
+    // that would re-introduce items explicitly unchecked for this submission.
+    // An empty selectedCvIds array intentionally means: include no CV items.
+    const filtered = allItems.filter((item) => selectedCvIdSet.has(item.id));
     const sortedItems = sortCVItems(filtered);
     return {
       ...sec,
@@ -218,8 +213,8 @@ export const SubmissionPortfolioSheet: React.FC<SubmissionPortfolioSheetProps> =
             {heroArtwork ? (
               <div className="w-full flex flex-col items-center">
                 <div className="w-full h-[105mm] sm:h-[115mm] print:h-[110mm] flex items-center justify-center p-2 bg-white/70 border border-neutral-200/80 shadow-xs print:border-none print:shadow-none">
-                  <img
-                    src={heroArtwork.imageUrl}
+                  <ArtworkImage
+                    artwork={heroArtwork}
                     alt={heroArtwork.title}
                     className="max-h-full max-w-full w-auto h-auto object-contain"
                   />
@@ -334,11 +329,12 @@ export const SubmissionPortfolioSheet: React.FC<SubmissionPortfolioSheetProps> =
                 <span className="text-[11px] text-neutral-700 font-medium">{artist.koreanName} 작가</span>
               </div>
               <div className="w-[24mm] h-[32mm] bg-white border border-neutral-300 p-0.5 shadow-2xs shrink-0 flex items-center justify-center overflow-hidden rounded-xs print:border-neutral-400">
-                <img
+                <StorageImage
                   src={settings.artistPhotoUrl}
                   alt={`${artist.englishName} (${artist.formattedKoHanja}) 작가 사진`}
                   className="w-full h-full object-contain"
                   referrerPolicy="no-referrer"
+                  onFinalError={(error) => console.error('[Submission] Artist portrait URL could not be recovered:', error)}
                 />
               </div>
             </div>
@@ -562,12 +558,13 @@ export const SubmissionPortfolioSheet: React.FC<SubmissionPortfolioSheetProps> =
                       <th className="py-2 px-2 w-32 whitespace-nowrap">Canvas Size</th>
                       <th className="py-2 px-2 w-32">Material</th>
                       <th className="py-2 px-1 w-12 text-center">Year</th>
+                      {settings.priceDisplayEnabled && <th className="py-2 px-2 w-24 text-right">Price</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-200">
                     {chunk.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="py-12 text-center text-neutral-400 font-mono-code text-xs">
+                        <td colSpan={settings.priceDisplayEnabled ? 8 : 7} className="py-12 text-center text-neutral-400 font-mono-code text-xs">
                           선택된 출품 작품이 없습니다.
                         </td>
                       </tr>
@@ -581,11 +578,10 @@ export const SubmissionPortfolioSheet: React.FC<SubmissionPortfolioSheetProps> =
                             </td>
                             <td className="py-1 px-2 text-center">
                               <div className="w-10 h-10 mx-auto bg-neutral-100 border border-neutral-200 flex items-center justify-center overflow-hidden rounded-xs">
-                                <img
-                                  src={art.imageUrl}
+                                <ArtworkImage artwork={art}
                                   alt={art.title}
                                   className="w-full h-full object-contain"
-                                />
+                                 />
                               </div>
                             </td>
                             <td className="py-1.5 px-2 font-mono-code font-semibold text-neutral-900 text-xs">
@@ -604,6 +600,9 @@ export const SubmissionPortfolioSheet: React.FC<SubmissionPortfolioSheetProps> =
                             <td className="py-1.5 px-1 text-center font-mono-code text-neutral-700 text-xs">
                               {art.year}
                             </td>
+                            {settings.priceDisplayEnabled && <td className="py-1.5 px-2 text-right font-mono-code text-[11px] text-neutral-800 whitespace-nowrap">
+                              {art.salesStatus === 'sold' ? '판매 완료' : art.salesStatus === 'not_for_sale' ? '비매품' : getArtworkPrice(art, settings) === null ? '가격 문의' : `${getArtworkPrice(art, settings)!.toLocaleString('ko-KR')}원`}
+                            </td>}
                           </tr>
                         );
                       })
@@ -667,11 +666,10 @@ export const SubmissionPortfolioSheet: React.FC<SubmissionPortfolioSheetProps> =
                   - Square works: balanced and centered
                   - object-contain: no distortion, no cropping */}
               <div className="w-full h-[180mm] sm:h-[188mm] print:h-[184mm] shrink-0 flex items-center justify-center mt-2 p-0 bg-transparent select-none">
-                <img
-                  src={art.imageUrl}
+                <ArtworkImage artwork={art}
                   alt={art.title}
                   className="max-w-full max-h-full w-auto h-auto object-contain drop-shadow-xs print:drop-shadow-none"
-                />
+                 />
               </div>
 
               {/* Bottom Details: Museum Monograph Caption & Description (Directly below image with minimal gap) */}

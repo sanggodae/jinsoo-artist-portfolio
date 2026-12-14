@@ -1,8 +1,7 @@
 import { Artwork } from '../types';
-import { INITIAL_ARTWORKS } from '../data/initialArtworks';
 
-const STORAGE_KEY = 'ARTWORK_MANAGEMENT_DB_V1';
-const DB_NAME = 'ARTWORK_MANAGEMENT_INDEXED_DB';
+const STORAGE_KEY = 'ARTWORK_MANAGEMENT_DB_V2';
+const DB_NAME = 'ARTWORK_MANAGEMENT_INDEXED_DB_V2';
 const DB_VERSION = 1;
 const STORE_NAME = 'artworks_store';
 const RECORD_KEY = 'artworks_list';

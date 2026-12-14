@@ -36,6 +36,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { VideoPlayerPreview } from '../common/VideoPlayerPreview';
+import { StorageImage } from '../common/StorageImage';
 import {
   extractYouTubeId,
   isYouTubeUrl,
@@ -580,12 +581,22 @@ export const BoardView: React.FC<BoardViewProps> = ({
                     onClick={() => setLightboxImage(imgUrl)}
                     className="group relative cursor-pointer overflow-hidden rounded-xs border border-neutral-200 bg-neutral-100 aspect-4/3 flex items-center justify-center"
                   >
-                    <img
-                      src={imgUrl}
-                      alt={`${selectedPost.title} - ${imgIdx + 1}`}
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-102"
-                      loading="lazy"
-                    />
+                    <>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-neutral-400 bg-neutral-100">
+                        <ImageIcon className="w-7 h-7 stroke-[1.4]" />
+                        <span className="text-[10px] tracking-[0.16em] uppercase">IMAGE UNAVAILABLE</span>
+                      </div>
+                      <StorageImage
+                        src={imgUrl}
+                        alt={`${selectedPost.title} - ${imgIdx + 1}`}
+                        className="relative w-full h-full object-cover transition-transform duration-300 group-hover:scale-102"
+                        loading="lazy"
+                        onError={(event) => {
+                          console.error('[BoardView] Board attachment failed after URL refresh:', { postId: selectedPost.id, imageUrl: imgUrl });
+                          event.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    </>
                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
                       <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 text-neutral-900 text-xs px-2.5 py-1 rounded-xs inline-flex items-center gap-1 shadow-sm font-medium">
                         <ZoomIn className="w-3.5 h-3.5" /> 크게 보기
@@ -732,12 +743,22 @@ export const BoardView: React.FC<BoardViewProps> = ({
                           mode="card"
                         />
                       ) : hasPhoto ? (
-                        <img
-                          src={cover!}
-                          alt={post.title}
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-103"
-                          loading="lazy"
-                        />
+                        <>
+                          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-neutral-100 text-neutral-400">
+                            <ImageIcon className="w-7 h-7 stroke-[1.4]" />
+                            <span className="text-[10px] tracking-[0.16em] uppercase">IMAGE UNAVAILABLE</span>
+                          </div>
+                          <StorageImage
+                            src={cover!}
+                            alt={post.title}
+                            className="relative w-full h-full object-cover transition-transform duration-500 group-hover:scale-103"
+                            loading="lazy"
+                            onError={(event) => {
+                              console.error('[BoardView] Board cover image failed after URL refresh:', { postId: post.id, imageUrl: cover });
+                              event.currentTarget.style.display = 'none';
+                            }}
+                          />
+                        </>
                       ) : (
                         <div className="w-full h-full flex flex-col items-center justify-center p-6 bg-gradient-to-br from-neutral-50 to-neutral-100 text-neutral-400">
                           <FileText className="w-8 h-8 mb-2 stroke-[1.5] text-neutral-300" />
@@ -971,7 +992,7 @@ export const BoardView: React.FC<BoardViewProps> = ({
                             isCover ? 'border-neutral-900 ring-2 ring-neutral-900' : 'border-neutral-200'
                           }`}
                         >
-                          <img src={url} alt={`첨부사진 ${idx + 1}`} className="w-full h-full object-cover" />
+                          <StorageImage src={url} alt={`첨부사진 ${idx + 1}`} className="w-full h-full object-cover" />
                           {/* Remove button */}
                           <button
                             type="button"
@@ -1189,7 +1210,7 @@ export const BoardView: React.FC<BoardViewProps> = ({
           >
             <X className="w-6 h-6" />
           </button>
-          <img
+          <StorageImage
             src={lightboxImage}
             alt="Enlarged photo"
             className="max-w-full max-h-[90vh] object-contain rounded-xs shadow-2xl"

@@ -7,6 +7,7 @@ import {
   deleteDoc,
   query,
   orderBy,
+  where,
   onSnapshot,
 } from 'firebase/firestore';
 import { db, getFirebaseFirestore, getFirebaseAuth } from './firebase';
@@ -53,10 +54,15 @@ const COLLECTIONS = {
  */
 export async function getArtworksFromFirestore(): Promise<Artwork[]> {
   const db = getFirebaseFirestore();
-  const q = query(collection(db, COLLECTIONS.ARTWORKS), orderBy('displayOrder', 'asc'));
-  const snap = await getDocs(q);
-  const list = snap.docs.map((d) => d.data() as Artwork);
-  return list.sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+  // Do not use Firestore orderBy here: documents missing displayOrder are
+  // silently excluded by Firestore orderBy queries. Read the full collection,
+  // preserve document IDs, then sort locally so no valid artwork disappears.
+  const snap = await getDocs(collection(db, COLLECTIONS.ARTWORKS));
+  const list = snap.docs.map((d) => {
+    const data = d.data() as Artwork;
+    return { ...data, id: data.id || d.id };
+  });
+  return list.sort((a, b) => (Number(a.displayOrder) || 0) - (Number(b.displayOrder) || 0));
 }
 
 export const fetchArtworksFromFirestore = getArtworksFromFirestore;
@@ -65,10 +71,14 @@ export function subscribeFirestoreArtworks(
   callback: (artworks: Artwork[]) => void
 ): () => void {
   const db = getFirebaseFirestore();
-  const q = query(collection(db, COLLECTIONS.ARTWORKS), orderBy('displayOrder', 'asc'));
-  return onSnapshot(q, (snap) => {
-    const list = snap.docs.map((d) => d.data() as Artwork);
-    callback(list);
+  // Read the complete collection; Firestore orderBy excludes documents
+  // without the ordered field. Sort after retrieval instead.
+  return onSnapshot(collection(db, COLLECTIONS.ARTWORKS), (snap) => {
+    const list = snap.docs.map((d) => {
+      const data = d.data() as Artwork;
+      return { ...data, id: data.id || d.id };
+    });
+    callback(list.sort((a, b) => (Number(a.displayOrder) || 0) - (Number(b.displayOrder) || 0)));
   });
 }
 
@@ -706,12 +716,17 @@ export async function testSmallFirestoreConnection(): Promise<FirestoreConnectio
 /**
  * Fetches board posts from Firestore 'boardPosts' collection.
  * If visitor, returns only published posts. If admin, returns all (pending, published, rejected).
- * If Firestore collection is empty, seeds/returns DEFAULT_BOARD_POSTS for initial exhibition.
+ * If Firestore collection is empty or unavailable, returns DEFAULT_BOARD_POSTS as fallback (currently empty; no sample posts are seeded).
  */
 export async function fetchBoardPostsFromFirestore(isAdminUser: boolean = false): Promise<BoardPost[]> {
   try {
     const dbInstance = getFirebaseFirestore();
-    const snap = await getDocs(collection(dbInstance, COLLECTIONS.BOARD_POSTS));
+    // Firestore Security Rules evaluate the query itself, not the client-side filter below.
+    // Visitors must constrain the query to published posts; administrators may read all posts.
+    const postsQuery = isAdminUser
+      ? collection(dbInstance, COLLECTIONS.BOARD_POSTS)
+      : query(collection(dbInstance, COLLECTIONS.BOARD_POSTS), where('status', '==', 'published'));
+    const snap = await getDocs(postsQuery);
     
     if (snap.empty) {
       return DEFAULT_BOARD_POSTS;
@@ -841,3 +856,18 @@ export async function deleteBoardPostFromFirestore(postId: string): Promise<void
 }
 
 
+
+
+/* =========================================================
+   Private artwork sales records (관리자 전용 비공개 거래정보)
+   ========================================================= */
+export async function getArtworkSalesRecord(artworkId: string) {
+  const db = getFirebaseFirestore();
+  const snap = await getDoc(doc(db, 'salesRecords', artworkId));
+  return snap.exists() ? snap.data() : null;
+}
+
+export async function saveArtworkSalesRecord(artworkId: string, record: { actualAmount: number; saleDate: string; buyerName: string; buyerContact: string; memo: string }) {
+  const db = getFirebaseFirestore();
+  await setDoc(doc(db, 'salesRecords', artworkId), { ...record, artworkId, updatedAt: new Date().toISOString() }, { merge: true });
+}

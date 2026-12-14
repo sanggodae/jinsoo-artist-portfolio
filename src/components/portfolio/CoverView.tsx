@@ -5,6 +5,7 @@ import { formatMaterialOnCanvas } from '../../utils/formatters';
 import { getArtistProfile } from '../../utils/artistProfile';
 import { useAuth } from '../../contexts/AuthContext';
 import { updatePortfolioStatementInFirestore } from '../../services/firestoreService';
+import { ArtworkImage } from '../ArtworkImage';
 
 interface CoverViewProps {
   artworks: Artwork[];
@@ -63,7 +64,7 @@ export const CoverView: React.FC<CoverViewProps> = ({
         onUpdateSettings(updatedSettings);
       }
       try {
-        localStorage.setItem('PARK_JINSOO_SITE_SETTINGS_V1', JSON.stringify(updatedSettings));
+        localStorage.setItem('PARK_JINSOO_SITE_SETTINGS_V2', JSON.stringify(updatedSettings));
       } catch {
         // ignore
       }
@@ -348,13 +349,12 @@ export const CoverView: React.FC<CoverViewProps> = ({
                 >
                   {/* Artwork Showcase Frame - Original Aspect Ratio Preserved strictly with object-contain */}
                   <div className="relative bg-[#F3F2EE] border border-neutral-200/80 p-4 sm:p-8 flex items-center justify-center min-h-[340px] sm:min-h-[440px] md:min-h-[500px] shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition-all group-hover:shadow-[0_12px_40px_rgba(0,0,0,0.1)]">
-                    <img
+                    <ArtworkImage artwork={currentArtwork}
                       key={currentArtwork.id}
-                      src={currentArtwork.imageUrl}
                       alt={currentArtwork.title}
                       referrerPolicy="no-referrer"
                       className="max-h-[420px] sm:max-h-[460px] max-w-full w-auto h-auto object-contain transition-all duration-700 ease-out shadow-[0_6px_25px_rgba(0,0,0,0.08)] bg-white"
-                    />
+                     />
 
                     {/* Subtle Featured Marker & Slide Counter */}
                     <div className="absolute top-4 right-4 bg-white/95 backdrop-blur-xs px-2.5 py-1 text-[10px] tracking-widest uppercase font-mono-code text-neutral-800 border border-neutral-200/90 flex items-center gap-1.5 shadow-2xs">

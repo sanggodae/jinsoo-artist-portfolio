@@ -20,7 +20,7 @@ export function codeToMaterial(codeChar: string): MaterialType {
 }
 
 export interface CodeGeneratorOptions {
-  overallCounterOffset?: number; // e.g. 14 (default)
+  overallCounterOffset?: number; // next overall sequence after current works
   yearlyCounters?: Record<number, number>; // e.g. { 2026: 5 }
 }
 
@@ -36,7 +36,7 @@ export interface CodeGeneratorOptions {
  * ,
  * 000 = 전체 누적 작품번호 (3-digit)
  *
- * * 기존 13개 작품의 작품번호는 절대로 변경하지 않고 그대로 보존합니다.
+ * 기존 작품번호는 변경하지 않고, 현재 등록된 작품 중 가장 큰 전체 누적번호 다음 번호를 사용합니다.
  */
 export function generateNextArtworkCode(
   year: number,
@@ -66,8 +66,8 @@ export function generateNextArtworkCode(
   const yearSeqStr = String(yearlyCount).padStart(2, '0');
 
   // 2. Calculate overall cumulative number (000)
-  // Default offset is 14 (since initial dataset has 13 works, so next is 014)
-  let overallOffset = options?.overallCounterOffset ?? 14;
+  // Default offset is 1; existing artwork codes determine the next overall sequence when available.
+  let overallOffset = options?.overallCounterOffset ?? 1;
 
   // Check highest parsed overall counter from existing artworks with comma format
   let maxFoundOverall = 0;

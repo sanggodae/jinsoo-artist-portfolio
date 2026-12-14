@@ -1,6 +1,7 @@
 import React from 'react';
 import { Star, Edit3, Eye, Trash2 } from 'lucide-react';
 import { Artwork } from '../types';
+import { ArtworkImage } from './ArtworkImage';
 
 interface ArtworkTableProps {
   artworks: Artwork[];
@@ -53,13 +54,12 @@ export const ArtworkTable: React.FC<ArtworkTableProps> = ({
                 {/* Thumbnail - strictly preserving aspect ratio */}
                 <td className="py-2.5 px-3">
                   <div className="w-12 h-12 bg-neutral-100 rounded border border-neutral-200/80 flex items-center justify-center p-1 overflow-hidden">
-                    <img
-                      src={art.imageUrl}
+                    <ArtworkImage artwork={art}
                       alt={art.title}
                       referrerPolicy="no-referrer"
                       className="max-h-full max-w-full w-auto h-auto object-contain"
                       loading="lazy"
-                    />
+                     />
                   </div>
                 </td>
 

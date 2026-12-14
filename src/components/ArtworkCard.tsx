@@ -1,6 +1,7 @@
 import React from 'react';
 import { Star, Edit3, Eye } from 'lucide-react';
 import { Artwork } from '../types';
+import { ArtworkImage } from './ArtworkImage';
 
 interface ArtworkCardProps {
   artwork: Artwork;
@@ -18,13 +19,12 @@ export const ArtworkCard: React.FC<ArtworkCardProps> = ({ artwork, onSelect, onE
       {/* Artwork Display Frame - Strict No-Crop Aspect Ratio Preservation */}
       <div className="relative w-full h-72 sm:h-80 bg-[#F7F7F6] border-b border-neutral-100 flex items-center justify-center p-4 sm:p-5 select-none overflow-hidden">
         {/* The Painting: object-contain guarantees original aspect ratio is never cropped or distorted */}
-        <img
-          src={artwork.imageUrl}
+        <ArtworkImage artwork={artwork}
           alt={artwork.title}
           referrerPolicy="no-referrer"
           className="max-h-full max-w-full w-auto h-auto object-contain shadow-[0_2px_12px_rgba(0,0,0,0.08)] group-hover:shadow-[0_6px_20px_rgba(0,0,0,0.12)] transition-all duration-300 group-hover:scale-[1.015]"
           loading="lazy"
-        />
+         />
 
         {/* Featured Badge */}
         {artwork.isFeatured && (

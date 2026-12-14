@@ -2,37 +2,66 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper function checking if the request is from the authenticated admin
     function isAdmin() {
       return request.auth != null &&
         request.auth.token.email == 'jinsoop10@gmail.com' &&
-        (request.auth.token.email_verified == true || request.auth.token.email == 'jinsoop10@gmail.com');
+        request.auth.token.email_verified == true;
     }
 
-    // Small connection test document for verification
+    // Administrator-only connection and migration diagnostics.
     match /migration-test/{docId} {
-      allow read, write: if true;
+      allow read, write: if isAdmin();
     }
 
-    // Board Posts:
-    // - Anyone can read published posts; admin can read all (pending/rejected/published)
-    // - Visitors can create posts directly published (status == 'published' or status == 'pending') with isAdminPost == false
-    // - Admin can create, update, or delete any posts
+    // Public portfolio content: visitors may read; only the administrator may write.
+    match /artworks/{artworkId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /exhibitions/{itemId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /awards/{itemId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /cv/{sectionId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /artistNotes/{noteId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /siteSettings/{settingsId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Submissions contain private exhibition/application working data.
+    match /submissions/{submissionId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Board: visitors read published posts and may publish visitor posts directly.
     match /boardPosts/{postId} {
-      allow read: if resource == null || resource.data.status == 'published' || isAdmin();
+      allow read: if (resource != null && resource.data.status == 'published') || isAdmin();
       allow create: if isAdmin() || (
-        (request.resource.data.status == 'published' || request.resource.data.status == 'pending') &&
+        request.resource.data.status == 'published' &&
         request.resource.data.isAdminPost == false
       );
       allow update, delete: if isAdmin();
     }
 
-    // Default rule across all documents and subcollections:
-    // - Allow read access to everyone (public)
-    // - Restrict create, update, and delete strictly to jinsoop10@gmail.com (email_verified: true)
+    // Private sales data must never be readable or writable by visitors.
+    match /salesRecords/{artworkId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Deny all unspecified collections and subcollections by default.
     match /{document=**} {
-      allow read: if true;
-      allow create, update, delete: if isAdmin();
+      allow read, write: if false;
     }
   }
 }
