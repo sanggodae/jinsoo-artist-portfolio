@@ -18,6 +18,8 @@ export interface Artwork {
   imageUrl: string;           // 작품 이미지 (Data URL or Web URL)
   createdAt: string;          // ISO Timestamp (Supabase compatible)
   updatedAt: string;          // ISO Timestamp (Supabase compatible)
+  priceOverride?: number;     // 관리자 수동 가격 (KRW)
+  salesStatus?: 'available' | 'sold' | 'not_for_sale';
 }
 
 export interface CanvasStandardSize {
@@ -108,7 +110,7 @@ export interface ArtistNoteItem {
 }
 
 export interface ArtworkCodeSettings {
-  overallCounterOffset: number; // e.g. 14
+  overallCounterOffset: number; // next overall sequence after the current portfolio (041)
   yearlyCounters: Record<number, number>; // e.g. { 2026: 5, 2025: 5, 2024: 5 }
 }
 
@@ -128,6 +130,18 @@ export interface SiteSettings {
   selectedArtistNoteKey: 'A' | 'B';
   codeSettings?: ArtworkCodeSettings;
   updatedAt?: string;
+  priceDisplayEnabled?: boolean;
+  pricePerCanvasHo?: number;
+}
+
+export interface ArtworkSalesRecord {
+  artworkId: string;
+  actualAmount: number;
+  saleDate: string;
+  buyerName: string;
+  buyerContact: string;
+  memo: string;
+  updatedAt: string;
 }
 
 export interface SubmissionPackage {

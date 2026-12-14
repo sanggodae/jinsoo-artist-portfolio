@@ -24,7 +24,9 @@ import {
   getCVSectionsFromFirestore,
 } from '../../services/firestoreService';
 import { uploadArtistProfilePhoto } from '../../services/storageService';
+import { StorageImage } from '../common/StorageImage';
 import { getArtistProfile } from '../../utils/artistProfile';
+import { hasVerifiedArtistCv } from '../../utils/portfolioDataValidation';
 
 interface CVViewProps {
   sections: CVSection[];
@@ -218,7 +220,7 @@ export const CVView: React.FC<CVViewProps> = ({
     getCVSectionsFromFirestore()
       .then((liveSections) => {
         if (!isMounted) return;
-        if (liveSections && liveSections.length > 0) {
+        if (liveSections && liveSections.length > 0 && hasVerifiedArtistCv(liveSections)) {
           onUpdateSections(liveSections);
         }
       })
@@ -702,12 +704,13 @@ export const CVView: React.FC<CVViewProps> = ({
                 className="shrink-0 flex flex-col items-start md:items-end"
               >
                 <div className="relative group p-1.5 bg-white border border-neutral-200/90 rounded-xs shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
-                  <img
+                  <StorageImage
                     id="cv-artist-portrait-img"
                     src={settings.artistPhotoUrl}
                     alt={`${artist.englishName} (${artist.formattedKoHanja}) 작가 사진`}
                     className="w-28 sm:w-36 md:w-44 h-auto max-h-56 sm:max-h-64 object-contain rounded-xs bg-neutral-50"
                     referrerPolicy="no-referrer"
+                    onFinalError={(error) => console.error('[CV] Artist portrait URL could not be recovered:', error)}
                   />
                   {isAdmin && (
                     <button
@@ -1262,11 +1265,16 @@ export const CVView: React.FC<CVViewProps> = ({
                 <div className="flex flex-col items-center justify-center">
                   {photoPreviewUrl || settings.artistPhotoUrl ? (
                     <div className="relative p-2 bg-neutral-50 border border-neutral-200 rounded text-center">
-                      <img
-                        src={photoPreviewUrl || settings.artistPhotoUrl}
-                        alt="작가 사진 미리보기"
-                        className="max-h-56 max-w-full h-auto object-contain rounded mx-auto"
-                      />
+                      {photoPreviewUrl ? (
+                        <img src={photoPreviewUrl} alt="작가 사진 미리보기" className="max-h-56 max-w-full h-auto object-contain rounded mx-auto" />
+                      ) : (
+                        <StorageImage
+                          src={settings.artistPhotoUrl || ''}
+                          alt="작가 사진 미리보기"
+                          className="max-h-56 max-w-full h-auto object-contain rounded mx-auto"
+                          onFinalError={(error) => console.error('[CV] Artist portrait preview could not be recovered:', error)}
+                        />
+                      )}
                       <div className="text-[11px] text-neutral-400 mt-2 font-mono-code">
                         {photoPreviewUrl ? '새로 선택한 사진 (저장 대기 중)' : '현재 등록된 작가 사진'}
                       </div>

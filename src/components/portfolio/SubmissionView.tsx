@@ -38,6 +38,7 @@ import {
   ChevronRight,
   RotateCcw,
 } from 'lucide-react';
+import { ArtworkImage } from '../ArtworkImage';
 
 interface SubmissionViewProps {
   artworks: Artwork[];
@@ -45,6 +46,7 @@ interface SubmissionViewProps {
   artistNotes: ArtistNoteItem[];
   settings: SiteSettings;
   isAdmin: boolean;
+  isDataReady: boolean;
   onOpenAuthModal?: () => void;
 }
 
@@ -54,6 +56,7 @@ export const SubmissionView: React.FC<SubmissionViewProps> = ({
   artistNotes,
   settings,
   isAdmin,
+  isDataReady,
   onOpenAuthModal,
 }) => {
   const artist = getArtistProfile(settings);
@@ -84,10 +87,6 @@ export const SubmissionView: React.FC<SubmissionViewProps> = ({
         if (!isMounted) return;
 
         const currentArtworkIdSet = new Set(artworks.map((a) => a.id));
-        const currentCvItemIdSet = new Set(
-          cvSections.flatMap((s) => (s.items || []).map((i) => i.id))
-        );
-
         if (list && list.length > 0) {
           // STRICT SEPARATION: Preserve user's exact selection in sub.selectedArtworkIds
           const syncedList = list.map((sub) => {
@@ -103,10 +102,15 @@ export const SubmissionView: React.FC<SubmissionViewProps> = ({
                 .map((a) => a.id);
             }
 
-            // 2. CV: Keep only valid CV IDs
+            // 2. CV: Preserve persisted IDs during hydration.
+            // CV sections can still be replaced by the Firestore snapshot after this
+            // component mounts. Pruning IDs against an early/stale cache here would
+            // permanently erase valid selections from the saved submission.
+            // The PDF renderer intersects these IDs with the latest live CV items,
+            // so retaining unknown IDs cannot print deleted or foreign CV entries.
             let subCvIds: string[];
             if (Array.isArray(sub.selectedCvIds)) {
-              subCvIds = sub.selectedCvIds.filter((id) => currentCvItemIdSet.has(id));
+              subCvIds = [...new Set(sub.selectedCvIds.filter((id) => typeof id === 'string'))];
             } else {
               subCvIds = [];
               cvSections.forEach((sec) => {
@@ -144,22 +148,22 @@ export const SubmissionView: React.FC<SubmissionViewProps> = ({
       }
     }
 
-    if (!initialLoadedRef.current) {
+    // Wait until App has finished loading the authoritative artwork collection.
+    // Otherwise an early empty/stale list can prune valid saved artwork IDs.
+    if (isDataReady && !initialLoadedRef.current) {
       loadSubmissions();
     }
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [isDataReady]);
 
-  // Synchronize submission selection when artworks or CV items are deleted from the database.
+  // Synchronize submission selection when artworks are deleted from the database.
+  // CV IDs are intentionally retained across CV hydration/snapshot replacement;
+  // the preview intersects them with the current CV dataset at render time.
   // NEVER force-add excluded artworks back into selectedArtworkIds.
   useEffect(() => {
     const currentArtworkIds = new Set(artworks.map((a) => a.id));
-    const currentCvItemIds = new Set(
-      cvSections.flatMap((s) => (s.items || []).map((i) => i.id))
-    );
-
     setSubmissions((prevSubs) =>
       prevSubs.map((sub) => {
         let changed = false;
@@ -172,31 +176,29 @@ export const SubmissionView: React.FC<SubmissionViewProps> = ({
           }
         }
 
-        let nextCvIds = sub.selectedCvIds;
-        if (Array.isArray(nextCvIds)) {
-          const filtered = nextCvIds.filter((id) => currentCvItemIds.has(id));
-          if (filtered.length !== nextCvIds.length) {
-            nextCvIds = filtered;
-            changed = true;
-          }
-        }
-
         if (changed) {
           return {
             ...sub,
             selectedArtworkIds: nextArtIds,
-            selectedCvIds: nextCvIds,
           };
         }
         return sub;
       })
     );
-  }, [artworks, cvSections]);
+  }, [artworks]);
 
   // Current active submission
   const currentSubmission = useMemo(() => {
     return submissions.find((s) => s.id === selectedSubmissionId) || submissions[0] || null;
   }, [submissions, selectedSubmissionId]);
+
+  // Count only IDs present in the current CV dataset. Persisted IDs not yet
+  // hydrated remain safe and can become visible when the live CV snapshot arrives.
+  const visibleSelectedCvCount = useMemo(() => {
+    if (!currentSubmission) return 0;
+    const currentIds = new Set(cvSections.flatMap((section) => (section.items || []).map((item) => item.id)));
+    return (currentSubmission.selectedCvIds || []).filter((id) => currentIds.has(id)).length;
+  }, [currentSubmission, cvSections]);
 
   // Helper to create a new default submission
   function createDefaultSubmission(
@@ -525,7 +527,7 @@ export const SubmissionView: React.FC<SubmissionViewProps> = ({
               </span>
             </h1>
             <p className="text-xs text-neutral-500 mt-1">
-              기존 작품 13점, CV, 작가노트를 원본 보존 상태로 선택하여 A4 가로형 공모전 제출 도록을 생성합니다.
+              등록된 작품, CV, 작가노트를 원본 보존 상태로 선택하여 A4 가로형 공모전 제출 도록을 생성합니다.
             </p>
           </div>
 
@@ -721,7 +723,7 @@ export const SubmissionView: React.FC<SubmissionViewProps> = ({
               <span className="font-mono-code text-[11px] px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-700">
                 02
               </span>
-              <span>CV 항목 선택 ({(currentSubmission.selectedCvIds || []).length}개)</span>
+              <span>CV 항목 선택 ({visibleSelectedCvCount}개)</span>
             </button>
 
             <button
@@ -861,11 +863,12 @@ export const SubmissionView: React.FC<SubmissionViewProps> = ({
                             {/* Thumbnail */}
                             <td className="py-2 px-3 text-center">
                               <div className="w-10 h-10 mx-auto bg-neutral-100 border border-neutral-200 flex items-center justify-center overflow-hidden">
-                                <img
-                                  src={art.imageUrl}
+                                <ArtworkImage artwork={art}
+                                  loading="lazy"
+                                  decoding="async"
                                   alt={art.title}
                                   className="w-full h-full object-contain"
-                                />
+                                 />
                               </div>
                             </td>
 
@@ -957,7 +960,7 @@ export const SubmissionView: React.FC<SubmissionViewProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-3 bg-neutral-50 p-3 rounded border border-neutral-200 text-xs">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-neutral-800">
-                      선택된 CV 항목: {(currentSubmission.selectedCvIds || []).length}개
+                      선택된 CV 항목: {visibleSelectedCvCount}개
                     </span>
                     <span className="text-neutral-400">|</span>
                     <span className="text-neutral-500">
@@ -1134,11 +1137,12 @@ export const SubmissionView: React.FC<SubmissionViewProps> = ({
                         }`}
                       >
                         <div className="w-full aspect-[4/3] bg-neutral-100 flex items-center justify-center overflow-hidden mb-2">
-                          <img
-                            src={art.imageUrl}
+                          <ArtworkImage artwork={art}
+                            loading="lazy"
+                            decoding="async"
                             alt={art.title}
                             className="w-full h-full object-contain"
-                          />
+                           />
                         </div>
                         <div className="w-full">
                           <p className="font-mono-code text-[11px] font-semibold text-neutral-900">

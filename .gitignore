@@ -1,0 +1,20 @@
+# Dependencies and build output
+node_modules/
+dist/
+.cache/
+.vite/
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+service-account*.json
+
+# Local Firebase emulator state
+.firebase/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db

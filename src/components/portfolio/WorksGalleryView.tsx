@@ -3,6 +3,7 @@ import { Artwork, MaterialType, SiteSettings } from '../../types';
 import { Search, Sparkles, Filter } from 'lucide-react';
 import { formatMaterialOnCanvas } from '../../utils/formatters';
 import { getArtistProfile } from '../../utils/artistProfile';
+import { ArtworkImage } from '../ArtworkImage';
 
 interface WorksGalleryViewProps {
   artworks: Artwork[];
@@ -148,12 +149,13 @@ export const WorksGalleryView: React.FC<WorksGalleryViewProps> = ({
               >
                 {/* Wall Stage: Object-contain preserves original aspect ratio strictly */}
                 <div className="relative bg-[#F5F4F0] p-4 sm:p-6 flex items-center justify-center min-h-[280px] sm:min-h-[320px] max-h-[380px] border-b border-neutral-200/80 overflow-hidden">
-                  <img
-                    src={art.imageUrl}
+                  <ArtworkImage artwork={art}
+                    loading="lazy"
+                    decoding="async"
                     alt={art.title}
                     referrerPolicy="no-referrer"
                     className="max-h-[260px] sm:max-h-[300px] max-w-full w-auto h-auto object-contain transition-transform duration-500 group-hover:scale-[1.02] shadow-[0_4px_20px_rgba(0,0,0,0.08)] bg-white"
-                  />
+                   />
 
                   {/* Badge */}
                   {art.isFeatured && (
