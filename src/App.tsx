@@ -41,6 +41,7 @@ import {
   getArtistNotesFromFirestore,
   getSiteSettingsFromFirestore,
   setSiteSettingsInFirestore,
+  saveArtistNoteToFirestore,
 } from './services/firestoreService';
 import { uploadBase64ToStorage, isFirebaseStorageUrl } from './services/storageService';
 import {
@@ -78,7 +79,7 @@ function mergeVerifiedPortfolioArtworks(firestoreArtworks: Artwork[]): Artwork[]
     if (artwork.id) remoteById.set(String(artwork.id), artwork);
   }
 
-  return INITIAL_ARTWORKS.map((seed) => {
+  const verifiedWorks = INITIAL_ARTWORKS.map((seed) => {
     const remote = remoteByCode.get(String(seed.code || '').trim().toUpperCase()) || remoteById.get(seed.id);
     if (!remote) return { ...seed };
     return {
@@ -90,6 +91,31 @@ function mergeVerifiedPortfolioArtworks(firestoreArtworks: Artwork[]): Artwork[]
       imageUrl: remote.imageUrl || seed.imageUrl,
     };
   }).sort((a, b) => a.displayOrder - b.displayOrder);
+
+  // Preserve newly registered works created by this app (timestamp-based IDs).
+  // Keep the verified 33-work seed as the identity boundary; never expose arbitrary
+  // unmatched Firestore documents or legacy sample IDs.
+  const knownIds = new Set(verifiedWorks.map((work) => String(work.id)));
+  const knownCodes = new Set(verifiedWorks.map((work) => String(work.code || '').trim().toUpperCase()));
+  const newlyRegistered = (firestoreArtworks || []).filter((work) => {
+    const id = String(work.id || '');
+    const code = String(work.code || '').trim().toUpperCase();
+    return /^art-\d{10,}(?:-\d+)?$/.test(id) &&
+      Boolean(code) && Boolean(String(work.title || '').trim()) &&
+      !knownIds.has(id) && !knownCodes.has(code);
+  }).sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+
+  // Merge both sets and apply the same default order used by WORKS LIST:
+  // displayOrder 0 first (new registrations), then the verified legacy order.
+  return [...verifiedWorks, ...newlyRegistered].sort((a, b) => {
+    const orderA = Number.isFinite(Number(a.displayOrder)) ? Number(a.displayOrder) : 999999;
+    const orderB = Number.isFinite(Number(b.displayOrder)) ? Number(b.displayOrder) : 999999;
+    if (orderA !== orderB) return orderA - orderB;
+    if (orderA === 0 && orderB === 0) {
+      return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+    }
+    return orderA - orderB;
+  });
 }
 
 export default function App() {
@@ -129,7 +155,7 @@ export default function App() {
       const cached = localStorage.getItem('PARK_JINSOO_ARTIST_NOTES_V3');
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (hasVerifiedArtistNote(parsed)) {
+        if (Array.isArray(parsed) && parsed.length > 0) {
           return parsed;
         }
       }
@@ -216,10 +242,11 @@ export default function App() {
 
         if (!isMounted) return;
 
-        const hasVerifiedNote = hasVerifiedArtistNote(notesList);
-        if (notesList && notesList.length > 0 && hasVerifiedNote) {
+        if (Array.isArray(notesList) && notesList.length > 0) {
+          // Load each note independently. Do not require Note A's legacy verification
+          // phrase before allowing a saved Note B to hydrate from Firestore.
           const finalNotes = (['A', 'B'] as const).map((key) => {
-            const firestoreNote = key === 'A' ? notesList.find((n) => n.key === key) : undefined;
+            const firestoreNote = notesList.find((n) => n.key === key);
             const defNote = DEFAULT_ARTIST_NOTES.find((d) => d.key === key)!;
 
             if (!firestoreNote) {
@@ -720,8 +747,15 @@ export default function App() {
                 try {
                   localStorage.setItem('PARK_JINSOO_ARTIST_NOTES_V3', JSON.stringify(newNotes));
                 } catch {
-                  // ignore
+                  // ignore cache failures; Firestore remains the durable source.
                 }
+                // Persist both language versions/notes independently so navigation and
+                // a fresh page load restore the administrator's latest edits.
+                void Promise.all(newNotes.map((note) => saveArtistNoteToFirestore(note)))
+                  .catch((err) => {
+                    console.error('[App] Failed to persist artist notes:', err);
+                    alert(`작가노트 저장 중 오류가 발생했습니다: ${err?.message || err}`);
+                  });
               }}
               onUpdateSettings={setSiteSettings}
               onOpenAuthModal={() => setIsAuthModalOpen(true)}
