@@ -133,9 +133,8 @@ export const ArtworkFormModal: React.FC<ArtworkFormModalProps> = ({
       const currentYear = 2026;
       const defaultCanvas = '030P';
       const defaultMat: MaterialType = 'Acrylic';
-      const maxOrder = existingArtworks.length > 0
-        ? Math.max(...existingArtworks.map((a) => a.displayOrder || 0)) + 1
-        : 1;
+      // New works appear at the top by default; existing verified displayOrder values remain unchanged.
+      const maxOrder = 0;
 
       setTitle('');
       setCanvasSizeCode(defaultCanvas);
@@ -431,7 +430,7 @@ export const ArtworkFormModal: React.FC<ArtworkFormModalProps> = ({
       materialCode: materialToCode(material),
       year: Number(year),
       description: description.trim(),
-      displayOrder: Number(displayOrder) || 1,
+      displayOrder: Number.isFinite(Number(displayOrder)) ? Number(displayOrder) : 1,
       isFeatured,
       imageUrl: imageUrl.trim(),
     };

@@ -28,7 +28,14 @@ export const WorksGalleryView: React.FC<WorksGalleryViewProps> = ({
 
   // Maintain displayOrder ascending
   const sortedArtworks = useMemo(() => {
-    return [...artworks].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+    return [...artworks].sort((a, b) => {
+      const orderDiff = (a.displayOrder ?? 0) - (b.displayOrder ?? 0);
+      if (orderDiff !== 0) return orderDiff;
+      if ((a.displayOrder ?? 0) === 0 && (b.displayOrder ?? 0) === 0) {
+        return (b.createdAt || '').localeCompare(a.createdAt || '');
+      }
+      return 0;
+    });
   }, [artworks]);
 
   const availableYears = useMemo(() => {

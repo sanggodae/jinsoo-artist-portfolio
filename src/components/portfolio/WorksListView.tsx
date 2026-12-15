@@ -79,6 +79,10 @@ export const WorksListView: React.FC<WorksListViewProps> = ({
               ? b.displayOrder
               : 999999;
           if (orderA !== orderB) return orderA - orderB;
+          // New registrations at displayOrder 0 stay above older entries; newest first.
+          if (orderA === 0 && orderB === 0) {
+            return (b.createdAt || '').localeCompare(a.createdAt || '');
+          }
           // 2차 정렬: 최신 제작연도
           if ((b.year || 0) !== (a.year || 0)) return (b.year || 0) - (a.year || 0);
           // 3차 정렬: 등록일시 최신순
